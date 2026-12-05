@@ -1,0 +1,10 @@
+
+/* cabide: com foto, só o gancho aparece e a camisa fica por cima, presa no trilho */
+.peca__g{position:relative}
+.gancho{position:absolute;left:50%;top:-14px;width:24px;height:40px;transform:translateX(-50%);z-index:3;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.peca__arte--foto{margin-top:12px}
+.peca__arte--foto .foto{object-position:50% 0}
+/* banner de Natal no carrossel do topo */
+.hero__banner{position:relative;display:block;width:100%;min-height:min(640px,82vh);background:#140d08 center/cover no-repeat}
+.hero__banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 50%}
+@media(max-width:700px){.hero__banner{min-height:0;aspect-ratio:16/9}.hero__banner img{object-position:30% 50%}}
