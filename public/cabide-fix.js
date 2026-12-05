@@ -1,5 +1,6 @@
 /*
- * MjStore — cabide por trás da camisa (v2)
+ * MjStore — cabide por trás da camisa (v3)
+ * Na janela ampliada (ao clicar na camisa) o cabide é escondido.
  * Coloca a foto da camisa por cima do desenho do cabide, para que só o gancho
  * apareça saindo pela gola, como se a camisa estivesse pendurada.
  */
@@ -12,13 +13,28 @@
     if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
     el.style.zIndex = String(z);
   }
+  function janelas() {
+    var res = [];
+    var bts = document.querySelectorAll('button, a, [role="button"]');
+    for (var k = 0; k < bts.length; k++) {
+      if (!/^\s*Fechar/.test(bts[k].textContent || '')) continue;
+      var el = bts[k];
+      while (el && el !== document.body) {
+        if (getComputedStyle(el).position === 'fixed') { res.push(el); break; }
+        el = el.parentElement;
+      }
+    }
+    return res;
+  }
   function ajustar() {
+    var abertas = janelas();
     var fotos = document.querySelectorAll('img[alt^="Camisa "]');
     for (var i = 0; i < fotos.length; i++) {
       var img = fotos[i];
       if (!img.complete || !img.naturalWidth) continue;
       var r = img.getBoundingClientRect();
       if (r.width < 40) continue;
+      var naJanela = abertas.some(function (o) { return o.contains(img); });
       var anc = img.parentElement, nivel = 0;
       while (anc && nivel < 4) {
         var svgs = anc.querySelectorAll('svg');
@@ -30,6 +46,7 @@
           if (sr.width < r.width * 0.2 || sr.width > r.width * 1.3) continue;      // tamanho de cabide
           if (sr.top > r.top + r.height * 0.25) continue;                          // fica no alto da foto
           if (sr.right < r.left || sr.left > r.right) continue;                    // sobre a foto
+          if (naJanela) { s.style.display = 'none'; s.dataset.mjCabide = 'oculto'; continue; }
           var a = filhoDe(anc, img), b = filhoDe(anc, s);
           if (!a || !b || a === b) {
             // mesmo ramo: sobe a própria imagem acima do svg
