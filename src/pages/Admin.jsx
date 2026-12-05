@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
 import qrcode from "qrcode-generator";
 import { CampoSenha } from "../components/Olho.jsx";
 import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, urlMidia } from "../api.js";
@@ -13,10 +14,11 @@ const qrSvg = (txt) => { try { const q = qrcode(0, "M"); q.addData(txt); q.make(
 const slug = (t) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 
 /* ───────── entrada: senha → código do autenticador ───────── */
-function Login({ entrou }) {
-  const [f, setF] = useState({ email: "", senha: "", codigo: "" }), [er, setEr] = useState(""), [etapa, setEtapa] = useState("senha"), [mfa, setMfa] = useState(null), [seg, setSeg] = useState(null), [rec, setRec] = useState(null), [ocupado, setOcupado] = useState(false);
+function Login({ entrou, pend, voltar }) {
+  const [f, setF] = useState({ email: "", senha: "", codigo: "" }), [er, setEr] = useState(""), [etapa, setEtapa] = useState(pend ? (pend.etapa === "cadastrar_autenticador" ? "cadastrar" : "codigo") : "senha"), [mfa, setMfa] = useState(pend ? pend.token : null), [seg, setSeg] = useState(null), [rec, setRec] = useState(null), [ocupado, setOcupado] = useState(false);
   const s = (k) => (ev) => setF({ ...f, [k]: ev.target.value });
   const tk = { token: mfa };
+  useEffect(() => { if (pend && pend.etapa === "cadastrar_autenticador") apiAdm.post("/api/admin/totp/iniciar", null, { token: pend.token }).then(setSeg).catch((e) => setEr(msgErro(e))); }, []);
   const enviar = async (ev) => {
     ev.preventDefault(); if (ocupado) return; setEr(""); setOcupado(true);
     try {
@@ -56,7 +58,7 @@ function Login({ entrou }) {
         </>}
         {er && <div className="msg msg--err" role="alert">{er}</div>}
         <button className="btn btn--block" disabled={ocupado}>{ocupado ? "Aguarde…" : rotulo}</button>
-        {etapa !== "senha" && etapa !== "recuperacao" && <button type="button" className="link" onClick={() => { setEtapa("senha"); setEr(""); setF({ ...f, codigo: "" }); }}>Voltar</button>}
+        {etapa !== "senha" && etapa !== "recuperacao" && <button type="button" className="link" onClick={() => { if (pend) return voltar(); setEtapa("senha"); setEr(""); setF({ ...f, codigo: "" }); }}>Voltar</button>}
       </form>
       {PREVIA && <div className="adm__dica"><b>Acesso de teste (só nesta prévia)</b><br />E-mail: admin@mjstore.test<br />Senha: Admin@teste2026</div>}
     </div></div>
@@ -354,7 +356,7 @@ const ABAS = [
   ["cupons", "Cupons", "Descontos que você cria para a loja"],
 ];
 export default function Admin() {
-  const [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
+  const [pend, setPend] = useState(() => { try { const x = JSON.parse(sessionStorage.getItem("mj:mfa") || "null"); sessionStorage.removeItem("mj:mfa"); return x && x.token ? x : null; } catch (e) { return null; } }), [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
   useEffect(() => { document.title = "Painel · MjStore"; let m = document.querySelector('meta[name="robots"]'), novo = false; if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.appendChild(m); novo = true; } const antes = m.content; m.content = "noindex, nofollow"; return () => { if (novo) m.remove(); else m.content = antes; }; }, []);
   useEffect(() => { if (temAcessoAdm()) { setEst("dentro"); return; } let vivo = true; renovarAdm().then((ok) => vivo && setEst(ok ? "dentro" : "fora")); return () => { vivo = false; }; }, []);
   const setAba = useCallback((k) => { setAbaR(k); try { sessionStorage.setItem("mj:aba", k); } catch (e) {} }, []);
@@ -363,7 +365,8 @@ export default function Admin() {
   const carregarRes = useCallback(() => apiAdm.get("/api/admin/resumo?dias=30").then((r) => { setRes(r); setErRes(""); }).catch((e) => { setErRes(msgErro(e)); falha(e); }), [falha]);
   useEffect(() => { if (est === "dentro" && (aba === "geral" || aba === "pedidos")) carregarRes(); }, [est, aba, carregarRes]);
   if (est === "verificando") return <div className="ad ad--centro"><div className="ad__spin" role="status" aria-label="Carregando" /></div>;
-  if (est === "fora") return <Login entrou={() => { setAba("geral"); setEst("dentro"); }} />;
+  // Sem sessão, o painel não se mostra: quem chega pela URL cai na entrada única (/conta). Só aparece o código do autenticador depois da senha.
+  if (est === "fora") return pend ? <Login pend={pend} voltar={() => { setPend(null); }} entrou={() => { setPend(null); setAba("geral"); setEst("dentro"); }} /> : <Navigate to="/conta" replace />;
   const pix = res && res.atencao ? res.atencao.pix_para_conferir || 0 : 0, atual = ABAS.find((x) => x[0] === aba);
   const Nav = ({ k, l }) => <button className={"ad__nv" + (aba === k ? " on" : "")} onClick={() => setAba(k)} aria-current={aba === k ? "page" : undefined}><Ic d={ICO[k]} /><span>{k === "produtos" ? "Camisas" : l}</span>{k === "pedidos" && pix > 0 && <em>{pix}</em>}</button>;
   return (

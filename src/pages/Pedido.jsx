@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import qrcode from "qrcode-generator";
-import { useLoja, STATUS, stTxt, tokenLocal, toast } from "../store.js";
+import { useLoja, STATUS, stTxt, tokenLocal, lembrarPedido, toast } from "../store.js";
 import { api } from "../api.js";
 import { brl, dataHora } from "../ui.js";
 import { WHATS_NUM } from "../config.js";
@@ -24,9 +24,9 @@ function Relogio({ ate }) {
 }
 
 export function Pedido() {
-  const S = useLoja(), { id: raw } = useParams(), id = decodeURIComponent(raw), [sp] = useSearchParams();
+  const S = useLoja(), { id: raw } = useParams(), id = decodeURIComponent(raw), [sp] = useSearchParams(), nav = useNavigate(), [novo] = useState(() => !!sp.get("token"));
   const [p, setP] = useState(null), [tk, setTk] = useState(""), [er, setEr] = useState(""), [info, setInfo] = useState(null), [ev, setEv] = useState([]), [copiado, setCopiado] = useState(false), pRef = useRef(null);
-  useEffect(() => { document.title = `Pedido ${id} · MjStore`; let vivo = true; buscar(S, id, sp.get("token")).then((r) => { if (vivo) { setP(r.p); setTk(r.tk || r.p.token || ""); } }).catch((e) => vivo && setEr(e.message)); return () => { vivo = false; }; }, [id, S.sessao.pronta]);
+  useEffect(() => { document.title = `Pedido ${id} · MjStore`; let vivo = true; buscar(S, id, sp.get("token")).then((r) => { if (vivo) { setP(r.p); setTk(r.tk || r.p.token || ""); const t = sp.get("token"); if (t) { lembrarPedido(id, t); nav(`/pedido/${encodeURIComponent(id)}`, { replace: true }); } } }).catch((e) => vivo && setEr(e.message)); return () => { vivo = false; }; }, [id, S.sessao.pronta]);
   pRef.current = p;
   useEffect(() => { if (!p || p.status !== "aguardando") return; const i = setInterval(async () => { try { const n = await buscar(S, id, tk); if (n.p.status !== pRef.current.status) { setP(n.p); toast("Pagamento confirmado!"); } } catch (e) {} }, 10000); return () => clearInterval(i); }, [p && p.status, tk]);
   useEffect(() => { if (!p || !p.rastreio) return; api.get(`/api/pedidos/${encodeURIComponent(p.id)}/rastreio`, { auth: false, headers: tk ? { "X-Pedido-Token": tk } : {} }).then((x) => setEv((x.rastreio || {}).eventos || [])).catch(() => {}); }, [p && p.rastreio]);
@@ -41,7 +41,7 @@ export function Pedido() {
     <div className="wrap page"><div className="narrow">
       <div className="page__h"><h1>Pedido {p.id}</h1><p>{dataHora(p.criado)} · Pix</p></div>
       {canc && <div className="msg msg--err"><b>Pedido cancelado.</b></div>}
-      {ag && sp.get("token") && <p className="fim__l">Pedido recebido. Falta só pagar o Pix.</p>}
+      {ag && novo && <p className="fim__l">Pedido recebido. Falta só pagar o Pix.</p>}
       {p.status === "pago" && <div className="fim" role="status"><b>Pagamento confirmado. Obrigado pela compra!</b><span>Agora separamos e enviamos a sua camisa. O código de rastreio chega por e-mail e aparece aqui.</span><Link className="btn btn--sm btn--light" to="/camisas">Continuar comprando</Link></div>}
       {p.status === "entregue" && <div className="fim" role="status"><b>Sua camisa chegou!</b><span>Mande uma foto vestindo a camisa para a gente.</span><a className="btn btn--sm" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(`Oi! Chegou o pedido ${p.id}.`)}`}>Falar com a loja</a></div>}
       {ag && copia && (

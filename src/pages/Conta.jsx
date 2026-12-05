@@ -27,7 +27,7 @@ function Entrada() {
       if (modo === "entrar") {
         // Neste aparelho, quem já entrou como equipe tenta o painel primeiro (uma ida ao servidor em vez de duas).
         let guardado = ""; try { guardado = localStorage.getItem("mj:eq") || ""; } catch (e0) {}
-        const comoEquipe = async () => { try { const r = await apiAdm.post("/api/admin/entrar", { email: em, senha: v.senha }, { auth: false }); if (r && r.acesso) { setAcessoAdm(r.acesso); try { localStorage.setItem("mj:eq", em); } catch (e0) {} return true; } } catch (e2) {} return false; };
+        const comoEquipe = async () => { try { const r = await apiAdm.post("/api/admin/entrar", { email: em, senha: v.senha }, { auth: false }); if (r && r.acesso) { setAcessoAdm(r.acesso); try { localStorage.setItem("mj:eq", em); } catch (e0) {} return true; } if (r && r.token_mfa) { try { sessionStorage.setItem("mj:mfa", JSON.stringify({ token: r.token_mfa, etapa: r.etapa })); localStorage.setItem("mj:eq", em); } catch (e0) {} return true; } } catch (e2) {} return false; };
         if (guardado === em && await comoEquipe()) { await concluir("/admin"); return; }
         try { await entrarCliente(em, v.senha); }
         catch (e1) {   // não é cliente? tenta como equipe da loja; quem não for nenhum dos dois vê o mesmo erro de sempre

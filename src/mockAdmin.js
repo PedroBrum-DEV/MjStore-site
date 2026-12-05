@@ -36,6 +36,7 @@ export function criarAdmin(PROD) {
     if (u.startsWith("/api/auth/renovar")) return /tipo=admin/.test(c) && sessaoAdm ? resp(200, { acesso: "adm-tok" }) : erro(401, "Sessão expirada.", "nao_autorizado");
     if (u.startsWith("/api/auth/sair")) { if (/tipo=admin/.test(c)) sessaoAdm = false; return resp(200, { ok: true }); }
     if (u === "/api/admin/entrar") {
+      if ((b.email || "").trim().toLowerCase() === "admin2fa@mjstore.test" && b.senha === "Admin@teste2026") return resp(200, { etapa: "codigo", token_mfa: "mfa-tok" });
       if ((b.email || "").trim().toLowerCase() === "admin@mjstore.test" && b.senha === "Admin@teste2026") { logado = sessaoAdm = true; return resp(200, { acesso: "adm-tok", expira_em_s: 900 }); }   // sem 2FA (ADMIN_2FA=false)
       return erro(401, "E-mail ou senha incorretos.", "nao_autorizado");
     }
