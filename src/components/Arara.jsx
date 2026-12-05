@@ -9,9 +9,10 @@ import { brl, pctOff } from "../ui.js";
 import { voar } from "../fx.js";
 
 export const Cabide = ({ gancho = false }) => gancho ? (
-  // Só o gancho: a camisa (foto) fica por cima e esconde a barra do cabide, como se estivesse pendurada.
-  <svg className="cabide cabide--gancho" viewBox="0 0 120 54" aria-hidden="true" focusable="false">
-    <path d="M60 2c-5 0-8 3-8 7 0 3 2 4.5 4.5 5.5 2 .8 3.5 1.8 3.5 4V54" fill="none" stroke="#8a8a8a" strokeWidth="2.4" strokeLinecap="round" />
+  // Gancho do cabide: passa por cima do trilho e desce pela frente, entrando na gola (a barra fica escondida dentro da camisa).
+  <svg className="gancho" viewBox="0 0 24 40" aria-hidden="true" focusable="false">
+    <path d="M12 40V22c0-4 6-4 6-10 0-6-4-9-7-9-4 0-6 3-6 6 0 3 1 6 2 7" fill="none" stroke="#7d7d7d" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 40V22c0-4 6-4 6-10" fill="none" stroke="#a9a9a9" strokeWidth=".9" strokeLinecap="round" transform="translate(-.7 0)" />
   </svg>
 ) : (
   <svg className="cabide" viewBox="0 0 120 54" aria-hidden="true" focusable="false">

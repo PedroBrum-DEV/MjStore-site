@@ -13,7 +13,10 @@ import { ano, pctOff, brl, reduzido } from "../ui.js";
 import { toast } from "../store.js";
 
 // Banners fixos que entram no carrossel antes das camisas (imagem em public/).
-const BANNERS = [{ id: "natal", img: "/banner-natal.webp", alt: "Natal é na MJStore. Garanta seu manto já!", link: "/camisas" }];
+const BANNERS = [
+  { id: "natal", img: "/banner-natal.webp", alt: "Natal é na MJStore. Garanta seu manto já!", link: "/camisas", pos: "30% 50%" },
+  { id: "palmeiras", img: "/banner-palmeiras.webp", alt: "A camisa do tetra. Apenas aqui na MjStore.", link: "/camisas?k=palmeiras", pos: "50% 35%" },
+];
 
 function Hero({ lista: camisas }) {
   const lista = [...BANNERS.map((b) => ({ ...b, banner: true })), ...camisas];
@@ -40,7 +43,7 @@ function Hero({ lista: camisas }) {
     <section className="hero hero--banner" onMouseEnter={() => (pausa.current = true)} onMouseLeave={() => (pausa.current = false)} aria-roledescription="carrossel">
       <AnimatePresence mode="wait" initial={false}>
         <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18, ease: "easeOut" }}>
-          <Link className="hero__banner" to={p.link}><img src={p.img} alt={p.alt} /></Link>
+          <Link className="hero__banner" to={p.link}><img className="hero__banner-fundo" src={p.img} alt="" aria-hidden="true" /><img className="hero__banner-img" src={p.img} alt={p.alt} /></Link>
         </motion.div>
       </AnimatePresence>
       {navs}
