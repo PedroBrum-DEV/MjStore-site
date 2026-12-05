@@ -6,7 +6,7 @@ const TRANS = { aguardando: ["pago", "cancelado"], pago: ["separado", "cancelado
 const COD = "123456";
 
 export function criarAdmin(PROD) {
-  let temAuth = false, logado = false, sessaoAdm = false;
+  let temAuth = false, logado = false, sessaoAdm = false; try { if (sessionStorage.getItem("mj:ta")) logado = sessaoAdm = true; } catch (e) {}   // o F5 do painel mantém a sessão da prévia
   const end = (rua, bairro, cidade, uf) => ({ cep: "01310-100", rua, numero: "100", comp: "", bairro, cidade, uf });
   const ped = (id, nome, email, st, d, itens, frete, extra = {}) => {
     const sub = itens.reduce((a, i) => a + i.qtd * i.preco_unit, 0), dp = Math.round(sub * 10) / 100;

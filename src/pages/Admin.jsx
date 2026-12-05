@@ -354,9 +354,10 @@ const ABAS = [
   ["cupons", "Cupons", "Descontos que você cria para a loja"],
 ];
 export default function Admin() {
-  const [est, setEst] = useState("verificando"), [aba, setAba] = useState("geral"), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
+  const [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
   useEffect(() => { document.title = "Painel · MjStore"; let m = document.querySelector('meta[name="robots"]'), novo = false; if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.appendChild(m); novo = true; } const antes = m.content; m.content = "noindex, nofollow"; return () => { if (novo) m.remove(); else m.content = antes; }; }, []);
   useEffect(() => { if (temAcessoAdm()) { setEst("dentro"); return; } let vivo = true; renovarAdm().then((ok) => vivo && setEst(ok ? "dentro" : "fora")); return () => { vivo = false; }; }, []);
+  const setAba = useCallback((k) => { setAbaR(k); try { sessionStorage.setItem("mj:aba", k); } catch (e) {} }, []);
   const falha = useCallback((e) => { if (e && e.status === 401) { setAcessoAdm(null); setEst("fora"); } }, []);
   useEffect(() => { if (est === "dentro") { const t = setInterval(() => { renovarAdm().then((ok) => !ok && setEst("fora")); }, 10 * 60 * 1000); return () => clearInterval(t); } }, [est]);
   const carregarRes = useCallback(() => apiAdm.get("/api/admin/resumo?dias=30").then((r) => { setRes(r); setErRes(""); }).catch((e) => { setErRes(msgErro(e)); falha(e); }), [falha]);

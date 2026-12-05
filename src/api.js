@@ -5,7 +5,8 @@ export class ApiErro extends Error {
 }
 // Token de acesso só na memória; o de renovação fica em cookie HttpOnly (o JavaScript nunca o vê).
 let acesso = null, renovador = null, renovando = null;
-let acessoAdm = null, renovandoAdm = null; // sessão do painel é separada da do cliente
+const lerAdm = () => { try { return sessionStorage.getItem("mj:ta") || null; } catch (e) { return null; } };
+let acessoAdm = lerAdm(), renovandoAdm = null; // sessão do painel é separada da do cliente
 export const setAcesso = (t) => { acesso = t; };
 export const setRenovador = (fn) => { renovador = fn; };
 export const urlMidia = (u) => (!u ? "" : /^https?:|^data:/.test(u) ? u : API_URL + u);
@@ -36,10 +37,11 @@ async function reqIn(metodo, caminho, corpo, op = {}) {
   if (!r.ok) { const er = (j && j.erro) || {}; throw new ApiErro(r.status, er.codigo || "erro", er.mensagem || "Não foi possível concluir. Tente de novo.", j && j.id); }
   return j;
 }
-export const setAcessoAdm = (t) => { acessoAdm = t; };
+// O acesso do painel fica só nesta aba (sessionStorage): o F5 não derruba a sessão e fechar a aba encerra.
+export const setAcessoAdm = (t) => { acessoAdm = t; try { t ? sessionStorage.setItem("mj:ta", t) : sessionStorage.removeItem("mj:ta"); } catch (e) {} };
 export const temAcessoAdm = () => !!acessoAdm;
 export async function renovarAdm() {
-  try { const r = await req("POST", "/api/auth/renovar?tipo=admin", null, { auth: false }); acessoAdm = r.acesso; return true; } catch (e) { acessoAdm = null; return false; }
+  try { const r = await req("POST", "/api/auth/renovar?tipo=admin", null, { auth: false }); setAcessoAdm(r.acesso); return true; } catch (e) { setAcessoAdm(null); return false; }
 }
 export const apiAdm = {
   get: (c, op) => req("GET", c, undefined, { ...op, adm: true }),
