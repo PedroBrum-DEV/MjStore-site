@@ -12,7 +12,7 @@ export const carregando = {
   mostrar: () => { clearTimeout(fecha); t0 = Date.now(); mudar({ saida: false, k: t0 }); },
   // espera a animação terminar (sem passar do necessário); o chamador navega logo depois, e a cortina se dissolve sobre a página nova
   async terminar() { const f = DURACAO - (Date.now() - t0); if (f > 0) await new Promise((r) => setTimeout(r, f)); },
-  ok: () => { mudar({ saida: true, k: t0 }); clearTimeout(fecha); fecha = setTimeout(() => mudar(null), 520); },
+  ok: () => { mudar({ saida: true, k: t0 }); clearTimeout(fecha); fecha = setTimeout(() => mudar(null), 1000); },
   fechar: () => { clearTimeout(fecha); mudar(null); },
 };
 
