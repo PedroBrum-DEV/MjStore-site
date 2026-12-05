@@ -9,7 +9,7 @@ const lerAdm = () => { try { return sessionStorage.getItem("mj:ta") || null; } c
 let acessoAdm = lerAdm(), renovandoAdm = null; // sessão do painel é separada da do cliente
 export const setAcesso = (t) => { acesso = t; };
 export const setRenovador = (fn) => { renovador = fn; };
-export const urlMidia = (u) => (!u ? "" : /^https?:|^data:/.test(u) ? u : API_URL + u);
+export const urlMidia = (u) => (!u ? "" : /^https?:|^data:/.test(u) || u.startsWith("/camisas/") ? u : API_URL + u);
 
 let pend = 0;
 const emitir = () => { if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("mj:rede", { detail: pend })); };

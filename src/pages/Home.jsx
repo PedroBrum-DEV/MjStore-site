@@ -12,10 +12,40 @@ import Shirt from "../Shirt.jsx";
 import { ano, pctOff, brl, reduzido } from "../ui.js";
 import { toast } from "../store.js";
 
-function Hero({ lista }) {
+// Banners fixos que entram no carrossel antes das camisas (imagem em public/).
+const BANNERS = [{ id: "natal", img: "/banner-natal.webp", alt: "Natal é na MJStore. Garanta seu manto já!", link: "/camisas" }];
+
+function Hero({ lista: camisas }) {
+  const lista = [...BANNERS.map((b) => ({ ...b, banner: true })), ...camisas];
   const [i, setI] = useState(0), nav = useNavigate(), pausa = useRef(false);
-  useEffect(() => { if (reduzido()) return; const t = setInterval(() => { if (!pausa.current && !document.hidden) setI((x) => (x + 1) % lista.length); }, 6000); return () => clearInterval(t); }, [lista.length]);
+  // O carrossel só começa a girar 6 s depois que a animação de abertura some (para o 1º slide ser visto).
+  const livre = useRef(0);
+  useEffect(() => {
+    if (reduzido()) return;
+    const t = setInterval(() => {
+      const agora = Date.now();
+      if (document.documentElement.classList.contains("intro-on") || !livre.current) { if (!document.documentElement.classList.contains("intro-on") && !livre.current) livre.current = agora; return; }
+      if (agora - livre.current < 6000) return;
+      if (!pausa.current && !document.hidden) { setI((x) => (x + 1) % lista.length); livre.current = agora; }
+    }, 500);
+    return () => clearInterval(t);
+  }, [lista.length]);
   const p = lista[i]; if (!p) return null;
+  const navs = <>
+      <button className="hero__nav hero__nav--e" onClick={() => setI((x) => (x - 1 + lista.length) % lista.length)} aria-label="Slide anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
+      <button className="hero__nav hero__nav--d" onClick={() => setI((x) => (x + 1) % lista.length)} aria-label="Próximo slide"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg></button>
+      <div className="hero__dots" role="tablist">{lista.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Slide ${k + 1}`} className={k === i ? "on" : ""} onClick={() => setI(k)}><i key={i} /></button>)}</div>
+  </>;
+  if (p.banner) return (
+    <section className="hero hero--banner" onMouseEnter={() => (pausa.current = true)} onMouseLeave={() => (pausa.current = false)} aria-roledescription="carrossel">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18, ease: "easeOut" }}>
+          <Link className="hero__banner" to={p.link}><img src={p.img} alt={p.alt} /></Link>
+        </motion.div>
+      </AnimatePresence>
+      {navs}
+    </section>
+  );
   const a = ano(p.n), nome = a ? p.n.replace(String(a), "").trim() : p.n, off = pctOff(p);
   const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: .18, ease: "easeOut" } };
   return (
@@ -39,9 +69,7 @@ function Hero({ lista }) {
           {off > 0 && <div className="hero__badge"><div><b>{off}%</b>OFF</div></div>}
         </div>
       </div>
-      <button className="hero__nav hero__nav--e" onClick={() => setI((x) => (x - 1 + lista.length) % lista.length)} aria-label="Slide anterior"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></svg></button>
-      <button className="hero__nav hero__nav--d" onClick={() => setI((x) => (x + 1) % lista.length)} aria-label="Próximo slide"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg></button>
-      <div className="hero__dots" role="tablist">{lista.map((x, k) => <button key={x.id} role="tab" aria-selected={k === i} aria-label={`Slide ${k + 1}`} className={k === i ? "on" : ""} onClick={() => setI(k)}><i key={i} /></button>)}</div>
+      {navs}
     </section>
   );
 }

@@ -8,12 +8,18 @@ import { useLoja, add, toast, favoritar, esgotado } from "../store.js";
 import { brl, pctOff } from "../ui.js";
 import { voar } from "../fx.js";
 
-export const Cabide = () => (
+export const Cabide = ({ gancho = false }) => gancho ? (
+  // Só o gancho: a camisa (foto) fica por cima e esconde a barra do cabide, como se estivesse pendurada.
+  <svg className="cabide cabide--gancho" viewBox="0 0 120 54" aria-hidden="true" focusable="false">
+    <path d="M60 2c-5 0-8 3-8 7 0 3 2 4.5 4.5 5.5 2 .8 3.5 1.8 3.5 4V54" fill="none" stroke="#8a8a8a" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>
+) : (
   <svg className="cabide" viewBox="0 0 120 54" aria-hidden="true" focusable="false">
     <path d="M60 2c-5 0-8 3-8 7 0 3 2 4.5 4.5 5.5 2 .8 3.5 1.8 3.5 4V20" fill="none" stroke="#8a8a8a" strokeWidth="2.4" strokeLinecap="round" />
     <path d="M60 20 6 46c-3 1.5-2 5 1.5 5h105c3.5 0 4.5-3.5 1.5-5L60 20Z" fill="none" stroke="#2a2a2a" strokeWidth="3.2" strokeLinejoin="round" />
   </svg>
 );
+const temFoto = (p) => !!(p.imagens && p.imagens.length);
 
 export const Coracao = ({ id, className = "" }) => {
   const S = useLoja(), on = (S.favs || []).includes(id);
@@ -59,7 +65,6 @@ function Foco({ itens, i, setI, fechar }) {
       <div className="foco__c">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={p.id} className="foco__peca" initial={{ opacity: 0, x: dir.current * 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: dir.current * -40 }} transition={{ duration: .2, ease: [.23, 1, .32, 1] }}>
-            <Cabide />
             <div className="foco__arte" ref={ref}><Giro p={p} costas={costas} /></div>
           </motion.div>
         </AnimatePresence>
@@ -86,8 +91,8 @@ function Peca({ p, k, abrir }) {
     <div className="peca">
       <button className="peca__lk" onClick={abrir} aria-label={`Ver camisa ${p.n}, ${brl(p.p)}`}>
         <span className="peca__g" style={{ "--k": k }}>
-          <Cabide />
-          <span className="peca__arte"><Giro p={p} base={-28} /></span>
+          <Cabide gancho={temFoto(p)} />
+          <span className={"peca__arte" + (temFoto(p) ? " peca__arte--foto" : "")}><Giro p={p} base={-28} /></span>
         </span>
         <span className="peca__n">Camisa {p.n}</span>
         <span className="peca__p"><b>{brl(p.p)}</b>{p.o ? <s>{brl(p.o)}</s> : null}</span>
