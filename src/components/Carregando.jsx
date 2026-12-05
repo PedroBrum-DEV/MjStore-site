@@ -3,7 +3,7 @@ import Desenho from "./Desenho.jsx";
 
 // Tela de carregamento do login e do cadastro: a mesma animação da abertura (MJ e STORE se desenhando na tela preta), mais rápida.
 // Fica no topo do app (e não dentro da página de conta), então continua visível quando a página troca de "entrar" para "minha conta".
-export const VEL = 0.32; // fração do tempo da abertura
+export const VEL = 0.5; // fração do tempo da abertura
 export const DURACAO = Math.round(3800 * VEL) + 60; // ms até o STORE terminar de encher
 let atual = null; const ouvintes = new Set();
 const mudar = (v) => { atual = v; ouvintes.forEach((f) => f(v)); };
@@ -27,7 +27,10 @@ export default function Carregando() {
   if (!e) return null;
   return (
     <div className={"ldgm" + (e.saida ? " ldgm--saida" : "")} role="alert" aria-live="assertive" aria-busy={!e.saida} aria-label="Carregando">
+      <div className="ldgm__c">
       <Desenho id="mjgl" ini={+(2.7 * VEL).toFixed(2)} dur={+(1.4 * VEL).toFixed(2)} />
+      <i className="ldgm__sp" aria-hidden="true" />
+      </div>
     </div>
   );
 }

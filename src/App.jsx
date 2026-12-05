@@ -36,14 +36,15 @@ export default function App() {
   // O painel da loja é uma tela à parte: sem cabeçalho, busca, menu nem rodapé da loja.
   if (loc.pathname.startsWith("/admin")) return (
     <>
+      <Carregando />
       <Progresso />
       <Suspense fallback={null}><Admin /></Suspense>
-      <Carregando />
       <Toasts />
     </>
   );
   return (
     <>
+      <Carregando />
       <Intro />
       <a className="skip" href="#conteudo">Ir para o conteúdo</a>
       <Progresso />
@@ -72,7 +73,6 @@ export default function App() {
       <Footer onPriv={() => setConsent(true)} />
       <Consent mostrar={consent} fechar={() => setConsent(false)} />
       <a className="fab" href={`https://wa.me/${WHATS_NUM}`} target="_blank" rel="noopener noreferrer" aria-label="Falar no WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3a13 13 0 0 0-11 19.8L3 29l6.4-1.7A13 13 0 1 0 16 3Zm0 2.4a10.6 10.6 0 1 1-5.6 19.6l-.4-.2-3.8 1 1-3.7-.3-.4A10.6 10.6 0 0 1 16 5.4Zm-4 5.2c-.3 0-.7.1-1 .5-.4.4-1.3 1.2-1.3 3s1.3 3.5 1.5 3.8c.2.2 2.600 4.100 6.400 5.600 3.100 1.200 3.700 1 4.400.9.700-.1 2.200-.9 2.500-1.800.3-.9.3-1.600.2-1.800-.1-.2-.4-.3-.8-.5l-2.500-1.200c-.3-.1-.6-.2-.8.200l-1.100 1.400c-.2.200-.4.300-.8.100-.4-.2-1.600-.6-3-1.900-1.100-1-1.900-2.300-2.100-2.700-.2-.4 0-.6.200-.8l.6-.7c.2-.2.200-.4.400-.6.100-.3 0-.5 0-.7l-1.100-2.700c-.3-.7-.6-.6-.8-.6h-.7Z" /></svg></a>
-      <Carregando />
       <Toasts />
     </>
   );

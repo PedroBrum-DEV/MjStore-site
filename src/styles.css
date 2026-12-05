@@ -891,7 +891,7 @@ h1,h2,h3{text-wrap:balance}.price,.citem__p,.sum,.resumo .row,.tot{font-variant-
 /* abertura do site: mesma marca do carregamento, em tela cheia branca, e some devagar por cima do site */
 
 /* Carregamento do login: a animação da abertura (MJ e STORE se desenhando), em ritmo acelerado (--s = fração do tempo original) */
-.ldgm{--s:.32;position:fixed;inset:0;z-index:700;background:#0a0a0a;display:grid;place-items:center;overflow:hidden;animation:ldgIn .18s ease both;transition:opacity .5s ease}
+.ldgm{--s:.5;position:fixed;inset:0;z-index:700;background:#0a0a0a;display:grid;place-items:center;overflow:hidden;animation:ldgIn .18s ease both;transition:opacity .5s ease}
 .ldgm--saida{opacity:0;pointer-events:none}
 @keyframes ldgIn{from{opacity:0}to{opacity:1}}
 .ldgm .intro__g{animation:mjBrilho calc(2.2s*var(--s)) ease-in-out calc(2.4s*var(--s)) both}
@@ -900,3 +900,8 @@ h1,h2,h3{text-wrap:balance}.price,.citem__p,.sum,.resumo .row,.tot{font-variant-
 .ldgm .intro__st{animation:mjTraco calc(1.3s*var(--s)) cubic-bezier(.45,0,.2,1) calc(2.1s*var(--s)) forwards,mjSome calc(.5s*var(--s)) ease calc(3.2s*var(--s)) forwards}
 .ldgm .intro__sf{animation:mjEnche calc(.8s*var(--s)) ease calc(3s*var(--s)) forwards}
 @media(prefers-reduced-motion:reduce){.ldgm .intro__g,.ldgm .intro__tr,.ldgm .intro__st{animation:none}.ldgm .intro__tr,.ldgm .intro__st{display:none}.ldgm .intro__pr,.ldgm .intro__sf{animation:none;opacity:1}}
+.ldgm__c{display:grid;justify-items:center;gap:26px;width:100%}
+.ldgm__sp{width:30px;height:30px;border-radius:50%;border:2.5px solid rgba(255,255,255,.2);border-top-color:#fff;opacity:0;animation:ldgGira .8s linear infinite,ldgApar .4s ease calc(2.6s*var(--s)) forwards}
+@keyframes ldgGira{to{transform:rotate(360deg)}}
+@keyframes ldgApar{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ldgm__sp{animation:ldgApar .01s forwards}}
