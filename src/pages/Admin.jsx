@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import qrcode from "qrcode-generator";
 import { CampoSenha } from "../components/Olho.jsx";
-import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm } from "../api.js";
+import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, urlMidia } from "../api.js";
 import { PREVIA } from "../config.js";
 import { brl, dataHora } from "../ui.js";
 
@@ -37,9 +36,9 @@ function Login({ entrou }) {
   };
   const rotulo = { senha: "Continuar", cadastrar: "Ativar e entrar", codigo: "Entrar no painel", recuperacao: "Já guardei, entrar no painel" }[etapa];
   return (
-    <div className="wrap page narrow">
-      <div className="page__h"><h1>Painel da loja</h1><p>Acesso restrito à equipe.</p></div>
-      <form onSubmit={enviar} className="adm__login" noValidate>
+    <div className="ad ad--login"><div className="ad__lg">
+      <div className="ad__logo"><i>MJ</i>STORE</div><h1>Acesso da equipe</h1><p>Entre com o seu e-mail e a senha.</p>
+      <form onSubmit={enviar} className="ad__lgf" noValidate>
         {etapa === "senha" && <>
           <label className="field"><span>E-mail</span><input value={f.email} onChange={s("email")} autoComplete="username" inputMode="email" spellCheck={false} /></label>
           <CampoSenha rotulo="Senha" v={f.senha} set={(x) => setF({ ...f, senha: x })} autoComplete="current-password" />
@@ -60,34 +59,50 @@ function Login({ entrou }) {
         {etapa !== "senha" && etapa !== "recuperacao" && <button type="button" className="link" onClick={() => { setEtapa("senha"); setEr(""); setF({ ...f, codigo: "" }); }}>Voltar</button>}
       </form>
       {PREVIA && <div className="adm__dica"><b>Acesso de teste (só nesta prévia)</b><br />E-mail: admin@mjstore.test<br />Senha: Admin@teste2026</div>}
-    </div>
+    </div></div>
   );
 }
 
+/* ───────── ícones ───────── */
+const Ic = ({ d, ...r }) => <svg viewBox="0 0 24 24" aria-hidden="true" {...r}>{[].concat(d).map((x, i) => <path key={i} d={x} />)}</svg>;
+const ICO = {
+  geral: "M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6v-9h-6v9Zm0-16v5h6V4h-6Z",
+  pedidos: ["M6 3h12l2 5v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8l2-5Z", "M4 8h16", "M9 12a3 3 0 0 0 6 0"],
+  produtos: "M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0Z",
+  cupons: ["M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v3Z", "M14 5v2m0 3v2m0 3v2"],
+  pix: ["M12 3 4 8v5c0 4 3.4 7 8 8 4.6-1 8-4 8-8V8l-8-5Z", "m9 12 2.2 2.2L15.5 10"],
+  relogio: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z", "M12 7v5l3 2"],
+  caixa: ["M3 8l9-5 9 5v8l-9 5-9-5V8Z", "M3 8l9 5 9-5", "M12 13v8"],
+  dinheiro: ["M12 3v18", "M16 7.5c0-1.7-1.8-3-4-3s-4 1.2-4 3 1.6 2.6 4 3 4 1.2 4 3-1.8 3-4 3-4-1.3-4-3"],
+  busca: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "m20 20-3.5-3.5"],
+};
+const Esq = ({ n = 4 }) => <div className="ad__skw" aria-busy="true" aria-label="Carregando">{Array.from({ length: n }, (_, i) => <div key={i} className="ad__sk" style={{ width: `${92 - i * 11}%` }} />)}</div>;
+
 /* ───────── visão geral ───────── */
-function Geral({ ir }) {
-  const [r, setR] = useState(null), [er, setEr] = useState("");
-  useEffect(() => { apiAdm.get("/api/admin/resumo?dias=30").then(setR).catch((e) => setEr(msgErro(e))); }, []);
+function Geral({ ir, r, er }) {
   if (er) return <div className="msg msg--err" role="alert">{er}</div>;
-  if (!r) return <p style={{ color: "var(--ink3)" }}>Carregando…</p>;
+  if (!r) return <><div className="adm__kpi">{[0, 1, 2, 3].map((i) => <div key={i}><div className="ad__sk" style={{ width: "50%" }} /><div className="ad__sk" style={{ width: "36%", height: 30 }} /><div className="ad__sk" style={{ width: "70%" }} /></div>)}</div></>;
   const n = (s) => ((r.pedidos_por_status || []).find((x) => x.status === s) || {}).qtd || 0, a = r.atencao || {}, v = r.vendas || {};
+  const mv = r.mais_vendidos || [], max = Math.max(1, ...mv.map((x) => Number(x.qtd) || 0));
+  const kpis = [
+    ["pix", "Pix para conferir", a.pix_para_conferir || 0, "cliente avisou que pagou", (a.pix_para_conferir || 0) > 0],
+    ["relogio", "Aguardando pagamento", n("aguardando"), "pedidos em aberto", false],
+    ["caixa", "A separar e enviar", n("pago") + n("separado"), "pedidos pagos", false],
+    ["dinheiro", `Vendas em ${r.periodo_dias} dias`, brl(v.receita), `${v.pedidos || 0} pedidos · ticket ${brl(v.ticket_medio)}`, false],
+  ];
   return (
-    <div>
+    <div className="ad__stack">
       <div className="adm__kpi">
-        <div><span>Pix para conferir</span><b>{a.pix_para_conferir || 0}</b><small>cliente avisou que pagou</small></div>
-        <div><span>Aguardando pagamento</span><b>{n("aguardando")}</b><small>pedidos em aberto</small></div>
-        <div><span>A separar e enviar</span><b>{n("pago") + n("separado")}</b><small>pedidos pagos</small></div>
-        <div><span>Vendas em {r.periodo_dias} dias</span><b>{brl(v.receita)}</b><small>{v.pedidos || 0} pedidos · ticket {brl(v.ticket_medio)}</small></div>
+        {kpis.map(([ic, t, n1, h, hot]) => <div key={t} className={hot ? "hot" : ""}><span className="ad__ico"><Ic d={ICO[ic]} /></span><span>{t}</span><b>{n1}</b><small>{h}</small>{hot && <button className="btn btn--sm btn--light" onClick={() => ir("pedidos")}>Conferir agora</button>}</div>)}
       </div>
-      {(a.conflitos_de_estoque > 0 || a.emails_com_falha > 0) && <div className="msg msg--err" role="alert" style={{ marginTop: 14 }}>{a.conflitos_de_estoque > 0 && <>Há {a.conflitos_de_estoque} pedido(s) pago(s) com falta de estoque. </>}{a.emails_com_falha > 0 && <>Há {a.emails_com_falha} e-mail(s) que não foram enviados.</>}</div>}
-      {a.pix_para_conferir > 0 && <p style={{ marginTop: 14 }}><button className="btn btn--sm" onClick={() => ir("pedidos")}>Conferir Pix agora</button></p>}
-      <div className="adm__2c" style={{ marginTop: 22 }}>
-        <div className="adm__tb"><table><thead><tr><th>Mais vendidas</th><th>Un.</th><th>Receita</th></tr></thead><tbody>
-          {(r.mais_vendidos || []).map((x) => <tr key={x.produto}><td>{x.nome}</td><td>{x.qtd}</td><td>{brl(x.receita)}</td></tr>)}
-          {!(r.mais_vendidos || []).length && <tr><td colSpan="3">Ainda sem vendas no período.</td></tr>}</tbody></table></div>
-        <div className="adm__tb"><table><thead><tr><th>Estoque baixo</th><th>Un.</th></tr></thead><tbody>
-          {(r.estoque_baixo || []).map((x) => <tr key={x.id}><td>{x.nome}</td><td>{x.qtd}</td></tr>)}
-          {!(r.estoque_baixo || []).length && <tr><td colSpan="2">Nenhuma camisa com pouco estoque.</td></tr>}</tbody></table></div>
+      {(a.conflitos_de_estoque > 0 || a.emails_com_falha > 0) && <div className="msg msg--err" role="alert">{a.conflitos_de_estoque > 0 && <>Há {a.conflitos_de_estoque} pedido(s) pago(s) com falta de estoque. </>}{a.emails_com_falha > 0 && <>Há {a.emails_com_falha} e-mail(s) que não foram enviados.</>}</div>}
+      <div className="adm__2c">
+        <section className="ad__card"><h2>Mais vendidas</h2>
+          {mv.length ? <ol className="ad__rank">{mv.map((x, i) => <li key={x.produto}><span className="ad__pos">{i + 1}</span><div><b>{x.nome}</b><i style={{ "--w": `${Math.max(6, (Number(x.qtd) / max) * 100)}%` }} /></div><span className="ad__un">{x.qtd} un.<small>{brl(x.receita)}</small></span></li>)}</ol> : <p className="ad__vazio">Ainda sem vendas no período.</p>}
+        </section>
+        <section className="ad__card"><h2>Estoque baixo</h2>
+          {(r.estoque_baixo || []).length ? <ul className="ad__low">{r.estoque_baixo.map((x) => <li key={x.id}><span>{x.nome}</span><b className={Number(x.qtd) === 0 ? "zero" : ""}>{Number(x.qtd) === 0 ? "esgotada" : x.qtd + " un."}</b></li>)}</ul> : <p className="ad__vazio">Nenhuma camisa com pouco estoque.</p>}
+        </section>
       </div>
     </div>
   );
@@ -109,19 +124,23 @@ function Pedidos({ falha }) {
   };
   const salvarRast = async () => { if (ocupado) return; setOcupado(true); setEr(""); try { const x = await apiAdm.put(`/api/admin/pedidos/${d.id}/rastreio`, { rastreio: rast }); setD(x); setOk("Rastreio salvo."); carregar(); } catch (e) { setEr(msgErro(e)); } setOcupado(false); };
   const end = d && d.endereco ? d.endereco : null, cli = d && d.cliente ? d.cliente : null;
+  const fechar = () => { setSel(null); setD(null); setEr(""); };
+  useEffect(() => { if (!sel) return; const k = (e) => e.key === "Escape" && fechar(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [sel]);
   return (
-    <div className="adm__2c">
-      <div>
-        <div className="opts" style={{ marginBottom: 12 }}><button className="chip" aria-pressed={!fl} onClick={() => setFl("")}>Todos</button>{ST.map(([k, l]) => <button key={k} className="chip" aria-pressed={fl === k} onClick={() => setFl(k)}>{l}</button>)}</div>
-        <label className="field" style={{ marginBottom: 12 }}><span>Buscar por número, nome ou e-mail</span><input value={bu} onChange={(e) => setBu(e.target.value)} spellCheck={false} autoComplete="off" /></label>
-        {er && !d && <div className="msg msg--err" role="alert">{er}</div>}
-        <div className="adm__tb"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Total</th><th>Status</th></tr></thead>
+    <div>
+      <div className="ad__tools">
+        <label className="ad__busca"><Ic d={ICO.busca} /><input value={bu} onChange={(e) => setBu(e.target.value)} spellCheck={false} autoComplete="off" placeholder="Buscar por número, nome ou e-mail" aria-label="Buscar pedidos" /></label>
+        <div className="opts"><button className="chip" aria-pressed={!fl} onClick={() => setFl("")}>Todos</button>{ST.map(([k, l]) => <button key={k} className="chip" aria-pressed={fl === k} onClick={() => setFl(k)}>{l}</button>)}</div>
+      </div>
+      {er && !d && !sel && <div className="msg msg--err" role="alert">{er}</div>}
+      {!lista ? <section className="ad__card"><Esq n={5} /></section> : <section className="ad__card ad__card--t"><div className="adm__tb"><table><thead><tr><th>Pedido</th><th>Cliente</th><th>Data</th><th>Total</th><th>Status</th></tr></thead>
           <tbody>{(lista || []).map((x) => <tr key={x.id} className={sel === x.id ? "on" : ""} onClick={() => abrir(x.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && abrir(x.id)}>
             <td><b>{x.id}</b>{x.pix_informado && x.status === "aguardando" && <span className="adm__st adm__st--aguardando" style={{ marginLeft: 8 }}>Pix avisado</span>}</td><td>{x.cliente}</td><td>{dataHora(x.criado)}</td><td>{brl(x.total)}</td><td><span className={"adm__st adm__st--" + x.status}>{stTxt(x.status)}</span></td></tr>)}
-            {lista && !lista.length && <tr><td colSpan="5">Nenhum pedido encontrado.</td></tr>}{!lista && <tr><td colSpan="5">Carregando…</td></tr>}</tbody></table></div>
-      </div>
-      <aside className="adm__det" aria-live="polite">
-        {!sel ? <p style={{ color: "var(--ink3)" }}>Selecione um pedido para ver os detalhes.</p> : !d ? <p>{er ? <span className="msg msg--err">{er}</span> : "Carregando…"}</p> : <>
+            {lista && !lista.length && <tr><td colSpan="5">Nenhum pedido encontrado.</td></tr>}</tbody></table></div></section>}
+      {sel && <div className="ad__ov" onClick={fechar}>
+        <aside className="ad__dr adm__det" role="dialog" aria-modal="true" aria-label="Detalhes do pedido" aria-live="polite" onClick={(e) => e.stopPropagation()}>
+          <button className="ad__x" onClick={fechar} aria-label="Fechar detalhes">×</button>
+          {!d ? <p>{er ? <span className="msg msg--err">{er}</span> : "<Esq n={5} />"}</p> : <>
           <h3>{d.id} <span className={"adm__st adm__st--" + d.status}>{stTxt(d.status)}</span></h3>
           <p>{cli && <>{cli.nome}<br />{cli.email} · {cli.tel}<br /></>}{end && <>{end.rua}, {end.numero}{end.comp ? " " + end.comp : ""} - {end.bairro}, {end.cidade}/{end.uf}<br />CEP {end.cep}</>}</p>
           <ul>{(d.itens || []).map((i, k) => <li key={k}><span>{i.qtd}× {i.nome} (tam. {i.tamanho})</span><b>{brl(i.qtd * i.preco_unit)}</b></li>)}
@@ -142,7 +161,8 @@ function Pedidos({ falha }) {
           {ok && <div role="status" style={{ fontSize: 13 }}>{ok}</div>}{er && <div className="msg msg--err" role="alert">{er}</div>}
           {(d.historico || []).length > 0 && <details><summary>Histórico</summary><ul>{d.historico.map((h, k) => <li key={k}><span>{stTxt(h.status)}{h.por ? ` · ${h.por}` : ""}</span><b>{dataHora(h.quando)}</b></li>)}</ul></details>}
         </>}
-      </aside>
+        </aside>
+      </div>}
     </div>
   );
 }
@@ -247,20 +267,31 @@ function Produtos({ falha }) {
     } catch (e) { setEr(msgErro(e)); falha(e); }
     setOc("");
   };
+  const [q, setQ] = useState(""), [vis, setVis] = useState("");
   if (novo) return <Cadastro falha={falha} onCancelar={() => setNovo(false)} onSalvo={(t) => { setNovo(false); setOk(t); carregar(); }} />;
+  const norm = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const filtrada = (lista || []).filter((x) => (!q.trim() || norm(x.nome).includes(norm(q))) && (vis === "" || (vis === "esg" ? total(x) === 0 : vis === "pou" ? total(x) > 0 && total(x) <= 3 : !x.ativo)));
   return (
     <div>
-      <div className="adm__bar"><button className="btn btn--sm" onClick={() => setNovo(true)}>+ Cadastrar camisa</button>{ok && <span role="status">{ok}</span>}</div>
+      <div className="ad__tools">
+        <label className="ad__busca"><Ic d={ICO.busca} /><input value={q} onChange={(e) => setQ(e.target.value)} spellCheck={false} autoComplete="off" placeholder="Buscar camisa" aria-label="Buscar camisa" /></label>
+        <div className="opts">{[["", "Todas"], ["esg", "Esgotadas"], ["pou", "Pouco estoque"], ["ocu", "Ocultas"]].map(([k, l]) => <button key={k} className="chip" aria-pressed={vis === k} onClick={() => setVis(k)}>{l}</button>)}</div>
+        <button className="btn btn--sm ad__novo" onClick={() => setNovo(true)}>+ Cadastrar camisa</button>
+      </div>
+      {ok && <div className="ad__ok" role="status">{ok}</div>}
       {er && <div className="msg msg--err" role="alert" style={{ marginBottom: 12 }}>{er}</div>}
-      <div className="adm__tb"><table><thead><tr><th>Camisa</th><th>Preço (R$)</th><th>Estoque por tamanho</th><th>Na loja</th><th></th></tr></thead>
-        <tbody>{(lista || []).map((x) => { const m = ed[x.id] || {}, sujo = Object.keys(m).length > 0, tot = total(x);
-          return <tr key={x.id}><td><b>{x.nome}</b></td>
-            <td><input className="adm__n" type="number" min="0" step="0.01" value={"preco" in m ? m.preco : x.preco} onChange={(e) => mud(x.id, "preco", e.target.value)} aria-label={`Preço de ${x.nome}`} /></td>
-            <td><div className="adm__tq">{tamDe(x).map((t) => <label key={t} className={Number(qtdDe(x, t)) === 0 ? "zero" : ""}><span>{t}</span><input type="number" min="0" step="1" value={qtdDe(x, t)} onChange={(e) => mudTam(x, t, e.target.value)} aria-label={`Estoque ${x.nome}, tamanho ${t}`} /></label>)}</div>
-              <div className="adm__tot">Total: {tot} un.{tot === 0 && " · esgotada"}{tot > 0 && tot <= 3 && " · pouco estoque"}</div></td>
-            <td><input type="checkbox" checked={"ativo" in m ? !!m.ativo : !!x.ativo} onChange={(e) => mud(x.id, "ativo", e.target.checked)} aria-label={`Mostrar ${x.nome} na loja`} /></td>
-            <td>{sujo && <button className="btn btn--sm" disabled={!!oc} onClick={() => salvar(x)}>{oc === String(x.id) ? "Salvando…" : "Salvar"}</button>}</td></tr>; })}
-          {!lista && <tr><td colSpan="5">Carregando…</td></tr>}</tbody></table></div>
+      {!lista ? <section className="ad__card"><Esq n={5} /></section> : <div className="ad__plist">
+        {filtrada.map((x) => { const m = ed[x.id] || {}, sujo = Object.keys(m).length > 0, tot = total(x), img = urlMidia((x.imagens || [])[0]);
+          return <article key={x.id} className={"ad__p" + (sujo ? " sujo" : "") + (!("ativo" in m ? m.ativo : x.ativo) ? " off" : "")}>
+            <div className="ad__pt"><Ic d={ICO.produtos} />{img ? <img src={img} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }} /> : null}</div>
+            <div className="ad__pm"><b>{x.nome}</b><span className={"ad__tot" + (tot === 0 ? " zero" : tot <= 3 ? " pouco" : "")}>{tot === 0 ? "Esgotada" : `${tot} un. no total${tot <= 3 ? " · pouco estoque" : ""}`}</span></div>
+            <label className="ad__preco"><span>Preço (R$)</span><input className="adm__n" type="number" min="0" step="0.01" value={"preco" in m ? m.preco : x.preco} onChange={(e) => mud(x.id, "preco", e.target.value)} aria-label={`Preço de ${x.nome}`} /></label>
+            <div className="adm__tq">{tamDe(x).map((t) => <label key={t} className={Number(qtdDe(x, t)) === 0 ? "zero" : ""}><span>{t}</span><input type="number" min="0" step="1" value={qtdDe(x, t)} onChange={(e) => mudTam(x, t, e.target.value)} aria-label={`Estoque de ${x.nome} no tamanho ${t}`} /></label>)}</div>
+            <label className="ad__sw" title="Mostrar na loja"><input type="checkbox" checked={"ativo" in m ? !!m.ativo : !!x.ativo} onChange={(e) => mud(x.id, "ativo", e.target.checked)} aria-label={`Mostrar ${x.nome} na loja`} /><i /><span>Na loja</span></label>
+            <div className="ad__ps">{sujo && <button className="btn btn--sm" disabled={!!oc} onClick={() => salvar(x)}>{oc === String(x.id) ? "Salvando…" : "Salvar"}</button>}</div>
+          </article>; })}
+        {!filtrada.length && <p className="ad__vazio">Nenhuma camisa encontrada.</p>}
+      </div>}
     </div>
   );
 }
@@ -316,26 +347,40 @@ function Cupons({ falha }) {
 }
 
 /* ───────── painel ───────── */
+const ABAS = [
+  ["geral", "Visão geral", "Como a loja está indo nos últimos 30 dias"],
+  ["pedidos", "Pedidos", "Confira o Pix, separe e envie"],
+  ["produtos", "Camisas e estoque", "Preços, tamanhos e o que aparece na loja"],
+  ["cupons", "Cupons", "Descontos que você cria para a loja"],
+];
 export default function Admin() {
-  const [est, setEst] = useState("verificando"), [aba, setAba] = useState("geral");
+  const [est, setEst] = useState("verificando"), [aba, setAba] = useState("geral"), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
+  useEffect(() => { document.title = "Painel · MjStore"; let m = document.querySelector('meta[name="robots"]'), novo = false; if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.appendChild(m); novo = true; } const antes = m.content; m.content = "noindex, nofollow"; return () => { if (novo) m.remove(); else m.content = antes; }; }, []);
   useEffect(() => { if (temAcessoAdm()) { setEst("dentro"); return; } let vivo = true; renovarAdm().then((ok) => vivo && setEst(ok ? "dentro" : "fora")); return () => { vivo = false; }; }, []);
-  const sair = useCallback(async () => { try { await apiAdm.post("/api/auth/sair?tipo=admin", null, { auth: false }); } catch (e) {} setAcessoAdm(null); setEst("fora"); }, []);
   const falha = useCallback((e) => { if (e && e.status === 401) { setAcessoAdm(null); setEst("fora"); } }, []);
   useEffect(() => { if (est === "dentro") { const t = setInterval(() => { renovarAdm().then((ok) => !ok && setEst("fora")); }, 10 * 60 * 1000); return () => clearInterval(t); } }, [est]);
-  const ABAS = useMemo(() => [["geral", "Visão geral"], ["pedidos", "Pedidos"], ["produtos", "Camisas e estoque"], ["cupons", "Cupons"]], []);
-  if (est === "verificando") return <div className="wrap page"><p style={{ color: "var(--ink3)" }}>Carregando…</p></div>;
+  const carregarRes = useCallback(() => apiAdm.get("/api/admin/resumo?dias=30").then((r) => { setRes(r); setErRes(""); }).catch((e) => { setErRes(msgErro(e)); falha(e); }), [falha]);
+  useEffect(() => { if (est === "dentro" && (aba === "geral" || aba === "pedidos")) carregarRes(); }, [est, aba, carregarRes]);
+  if (est === "verificando") return <div className="ad ad--centro"><div className="ad__spin" role="status" aria-label="Carregando" /></div>;
   if (est === "fora") return <Login entrou={() => { setAba("geral"); setEst("dentro"); }} />;
+  const pix = res && res.atencao ? res.atencao.pix_para_conferir || 0 : 0, atual = ABAS.find((x) => x[0] === aba);
+  const Nav = ({ k, l }) => <button className={"ad__nv" + (aba === k ? " on" : "")} onClick={() => setAba(k)} aria-current={aba === k ? "page" : undefined}><Ic d={ICO[k]} /><span>{k === "produtos" ? "Camisas" : l}</span>{k === "pedidos" && pix > 0 && <em>{pix}</em>}</button>;
   return (
-    <div className="wrap page adm">
-      <div className="page__h" style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap" }}><h1>Painel da loja</h1><div><Link className="link" to="/">Ver loja</Link> · <button className="link" onClick={sair}>Sair</button></div></div>
-      {PREVIA && <div className="adm__dica" style={{ marginBottom: 18 }}>Prévia com dados de exemplo. Nada aqui altera a loja de verdade.</div>}
-      <div className="tabs" role="tablist">{ABAS.map(([k, l]) => <button key={k} role="tab" aria-selected={aba === k} className="chip" aria-pressed={aba === k} onClick={() => setAba(k)}>{l}</button>)}</div>
-      <div style={{ marginTop: 18 }}>
-        {aba === "geral" && <Geral ir={setAba} />}
-        {aba === "pedidos" && <Pedidos falha={falha} />}
-        {aba === "produtos" && <Produtos falha={falha} />}
-        {aba === "cupons" && <Cupons falha={falha} />}
+    <div className="ad">
+      <aside className="ad__sb">
+        <div className="ad__logo"><i>MJ</i>STORE</div>
+        <nav aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>
+      </aside>
+      <div className="ad__main">
+        <header className="ad__top"><div><h1>{atual[1]}</h1><p>{atual[2]}</p></div>{PREVIA && <span className="ad__prev">Prévia com dados de exemplo</span>}</header>
+        <div className="ad__body" key={aba}>
+          {aba === "geral" && <Geral ir={setAba} r={res} er={erRes} />}
+          {aba === "pedidos" && <Pedidos falha={falha} />}
+          {aba === "produtos" && <Produtos falha={falha} />}
+          {aba === "cupons" && <Cupons falha={falha} />}
+        </div>
       </div>
+      <nav className="ad__tab" aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>
     </div>
   );
 }
