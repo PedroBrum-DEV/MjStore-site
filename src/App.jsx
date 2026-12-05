@@ -38,6 +38,7 @@ export default function App() {
     <>
       <Progresso />
       <Suspense fallback={null}><Admin /></Suspense>
+      <Carregando />
       <Toasts />
     </>
   );

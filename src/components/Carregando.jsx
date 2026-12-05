@@ -1,31 +1,33 @@
 import { useEffect, useState } from "react";
+import Desenho from "./Desenho.jsx";
 
-// Tela de carregamento do login e do cadastro. Fica no topo do app (e não dentro da página de conta),
-// então continua visível mesmo quando a página troca de "entrar" para "minha conta" no meio do processo.
+// Tela de carregamento do login e do cadastro: a mesma animação da abertura (MJ e STORE se desenhando na tela preta), mais rápida.
+// Fica no topo do app (e não dentro da página de conta), então continua visível quando a página troca de "entrar" para "minha conta".
+export const VEL = 0.32; // fração do tempo da abertura
+export const DURACAO = Math.round(3800 * VEL) + 60; // ms até o STORE terminar de encher
 let atual = null; const ouvintes = new Set();
 const mudar = (v) => { atual = v; ouvintes.forEach((f) => f(v)); };
+let t0 = 0, fecha = 0;
 export const carregando = {
-  mostrar: (texto) => mudar({ texto, ok: false }),
-  ok: () => mudar({ texto: "", ok: true }),
-  fechar: () => mudar(null),
+  mostrar: () => { clearTimeout(fecha); t0 = Date.now(); mudar({ saida: false, k: t0 }); },
+  // espera a animação terminar (sem passar do necessário); o chamador navega logo depois, e a cortina se dissolve sobre a página nova
+  async terminar() { const f = DURACAO - (Date.now() - t0); if (f > 0) await new Promise((r) => setTimeout(r, f)); },
+  ok: () => { mudar({ saida: true, k: t0 }); clearTimeout(fecha); fecha = setTimeout(() => mudar(null), 520); },
+  fechar: () => { clearTimeout(fecha); mudar(null); },
 };
-export const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export default function Carregando() {
   const [e, setE] = useState(atual);
   useEffect(() => { ouvintes.add(setE); return () => ouvintes.delete(setE); }, []);
+  useEffect(() => {
+    if (!e) return;
+    document.body.style.overflow = e.saida ? "" : "hidden";
+    return () => { document.body.style.overflow = ""; };
+  }, [e && e.saida, !!e]);
   if (!e) return null;
   return (
-    <div className="ldg" role="alert" aria-live="assertive" aria-busy={!e.ok}>
-      <div className={"ldg__c" + (e.ok ? " ldg__c--ok" : "")}>
-        <div className="ldg__m">
-          <span className="ldg__r" /><span className="ldg__r ldg__r--2" />
-          <b>MJ</b>
-          <svg className="ldg__ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" /></svg>
-        </div>
-        <p>{e.ok ? "Tudo certo!" : e.texto}</p>
-        <i className="ldg__b" />
-      </div>
+    <div className={"ldgm" + (e.saida ? " ldgm--saida" : "")} role="alert" aria-live="assertive" aria-busy={!e.saida} aria-label="Carregando">
+      <Desenho id="mjgl" ini={+(2.7 * VEL).toFixed(2)} dur={+(1.4 * VEL).toFixed(2)} />
     </div>
   );
 }

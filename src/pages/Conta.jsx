@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useLoja, entrarCliente, registrar, sair, carregarConta, toast } from "../store.js";
 import { api, apiAdm, setAcessoAdm } from "../api.js";
-import { carregando, espera } from "../components/Carregando.jsx";
+import { carregando } from "../components/Carregando.jsx";
 import { emailOk, soDigitos, fmtTel, fmtCep } from "../ui.js";
 
 const Campo = ({ rotulo, v, set, ...r }) => r.type === "password" ? <CampoSenha rotulo={rotulo} v={v} set={set} {...r} /> : <label className="field"><span>{rotulo}</span><input value={v} onChange={(e) => set(e.target.value)} {...r} /></label>;
@@ -19,17 +19,20 @@ function Entrada() {
     if (modo !== "esqueci" && !v.senha) return erro("Informe a senha.");
     if (modo === "criar" && (v.nome.trim().length < 3 || soDigitos(v.tel).length < 10)) return erro("Informe o nome completo e o telefone com DDD.");
     setBusy(true); setM(null);
-    const entrando = modo === "entrar" || modo === "criar", t0 = Date.now();
-    if (entrando) carregando.mostrar(modo === "criar" ? "Criando a sua conta…" : "Entrando…");
-    // A tela de carregamento aparece por pelo menos um instante, para a troca de tela não parecer um pulo.
-    const concluir = async (destino) => { await espera(Math.max(0, 1000 - (Date.now() - t0))); carregando.ok(); await espera(850); carregando.fechar(); nav(destino, { replace: true }); };
+    const entrando = modo === "entrar" || modo === "criar";
+    if (entrando) carregando.mostrar();
+    // A animação de abertura roda até o fim (rápida); a página nova já entra por baixo e a cortina se dissolve.
+    const concluir = async (destino) => { await carregando.terminar(); nav(destino, { replace: true }); carregando.ok(); };
     try { const em = v.email.trim().toLowerCase();
       if (modo === "entrar") {
+        // Neste aparelho, quem já entrou como equipe tenta o painel primeiro (uma ida ao servidor em vez de duas).
+        let guardado = ""; try { guardado = localStorage.getItem("mj:eq") || ""; } catch (e0) {}
+        const comoEquipe = async () => { try { const r = await apiAdm.post("/api/admin/entrar", { email: em, senha: v.senha }, { auth: false }); if (r && r.acesso) { setAcessoAdm(r.acesso); try { localStorage.setItem("mj:eq", em); } catch (e0) {} return true; } } catch (e2) {} return false; };
+        if (guardado === em && await comoEquipe()) { await concluir("/admin"); return; }
         try { await entrarCliente(em, v.senha); }
         catch (e1) {   // não é cliente? tenta como equipe da loja; quem não for nenhum dos dois vê o mesmo erro de sempre
           if (e1.status !== 401) throw e1;
-          let adm = null; try { adm = await apiAdm.post("/api/admin/entrar", { email: em, senha: v.senha }, { auth: false }); } catch (e2) { adm = null; }
-          if (adm && adm.acesso) { setAcessoAdm(adm.acesso); await concluir("/admin"); return; }
+          if (guardado !== em && await comoEquipe()) { await concluir("/admin"); return; }
           throw e1;
         }
       } else if (modo === "criar") await registrar({ nome: v.nome.trim(), email: em, senha: v.senha, tel: soDigitos(v.tel) });

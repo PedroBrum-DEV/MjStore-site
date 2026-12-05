@@ -734,29 +734,6 @@ h1,h2,h3{text-wrap:balance}.price,.citem__p,.sum,.resumo .row,.tot{font-variant-
 @media(max-width:480px){.tk{grid-template-columns:104px 1fr}.tk::before,.tk::after{left:104px}.tk__n{font-size:34px}.tk__fr{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.tk--novo,.tk--novo .tk__v,.tk--novo .tk__code{animation:none}}
 
-/* --- tela de carregamento do login e do cadastro --- */
-.ldg{position:fixed;inset:0;z-index:700;display:grid;place-items:center;background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:ldgIn .25s ease both}
-@keyframes ldgIn{from{opacity:0}to{opacity:1}}
-.ldg__c{display:grid;justify-items:center;gap:22px;width:min(78vw,280px)}
-.ldg__c p{margin:0;font:700 16px var(--b);letter-spacing:.01em}
-.ldg__m{position:relative;width:88px;height:88px;border-radius:22px;background:#111;color:#fff;display:grid;place-items:center;animation:ldgFlut 1.6s ease-in-out infinite}
-.ldg__m b{font:400 38px/1 "Alfa Slab One",Georgia,serif;transition:opacity .25s,transform .25s}
-.ldg__r{position:absolute;inset:0;border-radius:22px;border:2px solid #111;opacity:0;animation:ldgOnda 1.8s cubic-bezier(.2,.6,.3,1) infinite}
-.ldg__r--2{animation-delay:.9s}
-.ldg__ck{position:absolute;width:46px;height:46px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;opacity:0}
-.ldg__c--ok .ldg__m{animation:ldgPop .5s cubic-bezier(.2,1.4,.4,1) both}
-.ldg__c--ok .ldg__m b{opacity:0;transform:scale(.6)}
-.ldg__c--ok .ldg__r{animation:none}
-.ldg__c--ok .ldg__ck{opacity:1;animation:ldgTraco .45s ease .12s forwards}
-.ldg__b{position:relative;display:block;width:100%;height:3px;border-radius:3px;background:#e6e3da;overflow:hidden}
-.ldg__b::after{content:"";position:absolute;inset:0 auto 0 0;width:40%;background:#111;border-radius:3px;animation:ldgBarra 1.1s ease-in-out infinite}
-.ldg__c--ok .ldg__b::after{animation:none;width:100%;transition:width .4s ease}
-@keyframes ldgFlut{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes ldgOnda{0%{opacity:.5;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
-@keyframes ldgBarra{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
-@keyframes ldgPop{0%{transform:scale(.88)}100%{transform:scale(1)}}
-@keyframes ldgTraco{to{stroke-dashoffset:0}}
-@media(prefers-reduced-motion:reduce){.ldg__m,.ldg__r,.ldg__b::after{animation:none}.ldg__b::after{width:100%}}
 
 /* =====================  PAINEL DA LOJA (admin)  ===================== */
 .ad{--ad-bg:#f4f4f1;--ad-card:#fff;--ad-line:#e7e5de;--ad-ink:#111;--ad-mut:#6b6b64;--ad-r:14px;
@@ -910,3 +887,16 @@ h1,h2,h3{text-wrap:balance}.price,.citem__p,.sum,.resumo .row,.tot{font-variant-
 .ad .adm__tb td small{display:block;color:var(--ad-mut);margin-top:2px}
 @media(max-width:700px){.ad .adm__2c .adm__det{order:-1}}
 .ad .adm__2c>div>.adm__tb{background:#fff;border:1px solid var(--ad-line);border-radius:var(--ad-r);overflow:hidden;box-shadow:0 1px 2px rgba(17,17,17,.04)}
+
+/* abertura do site: mesma marca do carregamento, em tela cheia branca, e some devagar por cima do site */
+
+/* Carregamento do login: a animação da abertura (MJ e STORE se desenhando), em ritmo acelerado (--s = fração do tempo original) */
+.ldgm{--s:.32;position:fixed;inset:0;z-index:700;background:#0a0a0a;display:grid;place-items:center;overflow:hidden;animation:ldgIn .18s ease both;transition:opacity .5s ease}
+.ldgm--saida{opacity:0;pointer-events:none}
+@keyframes ldgIn{from{opacity:0}to{opacity:1}}
+.ldgm .intro__g{animation:mjBrilho calc(2.2s*var(--s)) ease-in-out calc(2.4s*var(--s)) both}
+.ldgm .intro__tr{animation:mjTraco calc(1.9s*var(--s)) cubic-bezier(.45,0,.2,1) calc(.35s*var(--s)) forwards,mjSome calc(.6s*var(--s)) ease calc(2.5s*var(--s)) forwards}
+.ldgm .intro__pr{animation:mjEnche calc(.9s*var(--s)) ease calc(1.9s*var(--s)) forwards}
+.ldgm .intro__st{animation:mjTraco calc(1.3s*var(--s)) cubic-bezier(.45,0,.2,1) calc(2.1s*var(--s)) forwards,mjSome calc(.5s*var(--s)) ease calc(3.2s*var(--s)) forwards}
+.ldgm .intro__sf{animation:mjEnche calc(.8s*var(--s)) ease calc(3s*var(--s)) forwards}
+@media(prefers-reduced-motion:reduce){.ldgm .intro__g,.ldgm .intro__tr,.ldgm .intro__st{animation:none}.ldgm .intro__tr,.ldgm .intro__st{display:none}.ldgm .intro__pr,.ldgm .intro__sf{animation:none;opacity:1}}
