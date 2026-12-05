@@ -1,32 +1,46 @@
 /*
- * MjStore — cabide por trás da camisa
- * O site desenha o cabide (SVG) por cima da foto. Este script coloca o cabide
- * atrás da foto, então só o gancho aparece saindo pela gola, como se a camisa
- * estivesse pendurada nele. Não mexe nas fotos sem cabide (página do produto).
+ * MjStore — cabide por trás da camisa (v2)
+ * Coloca a foto da camisa por cima do desenho do cabide, para que só o gancho
+ * apareça saindo pela gola, como se a camisa estivesse pendurada.
  */
 (function () {
+  function filhoDe(ancestral, el) {
+    while (el && el.parentElement !== ancestral) el = el.parentElement;
+    return el;
+  }
+  function elevar(el, z) {
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.zIndex = String(z);
+  }
   function ajustar() {
     var fotos = document.querySelectorAll('img[alt^="Camisa "]');
     for (var i = 0; i < fotos.length; i++) {
       var img = fotos[i];
-      if (img.dataset.mjCabide) continue;
-      var wrap = img.parentElement;
-      if (!wrap || !wrap.parentElement) continue;
-      var box = wrap.parentElement;
-      var cabides = [];
-      for (var j = 0; j < box.children.length; j++) {
-        var el = box.children[j];
-        if (el !== wrap && el.tagName && el.tagName.toLowerCase() === 'svg') cabides.push(el);
+      if (!img.complete || !img.naturalWidth) continue;
+      var r = img.getBoundingClientRect();
+      if (r.width < 40) continue;
+      var anc = img.parentElement, nivel = 0;
+      while (anc && nivel < 4) {
+        var svgs = anc.querySelectorAll('svg');
+        for (var j = 0; j < svgs.length; j++) {
+          var s = svgs[j];
+          if (s.dataset.mjCabide) continue;
+          if (s.closest('button[aria-label], a[aria-label]') && !s.closest('button[aria-label^="Ver camisa"]')) continue;
+          var sr = s.getBoundingClientRect();
+          if (sr.width < r.width * 0.2 || sr.width > r.width * 1.3) continue;      // tamanho de cabide
+          if (sr.top > r.top + r.height * 0.25) continue;                          // fica no alto da foto
+          if (sr.right < r.left || sr.left > r.right) continue;                    // sobre a foto
+          var a = filhoDe(anc, img), b = filhoDe(anc, s);
+          if (!a || !b || a === b) {
+            // mesmo ramo: sobe a própria imagem acima do svg
+            elevar(img, 3); elevar(s, 1);
+          } else {
+            elevar(a, 3); elevar(b, 1);
+          }
+          s.dataset.mjCabide = '1';
+        }
+        anc = anc.parentElement; nivel++;
       }
-      if (!cabides.length) continue;
-      img.dataset.mjCabide = '1';
-      if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
-      if (getComputedStyle(wrap).position === 'static') wrap.style.position = 'relative';
-      wrap.style.zIndex = '2';
-      cabides.forEach(function (c) {
-        if (getComputedStyle(c).position === 'static') c.style.position = 'relative';
-        c.style.zIndex = '1';
-      });
     }
   }
   var agendado = false;
@@ -37,7 +51,10 @@
   }
   function iniciar() {
     ajustar();
-    new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['src', 'class'] });
+    document.addEventListener('load', agendar, true);
+    window.addEventListener('resize', agendar);
+    setInterval(ajustar, 1500);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
   else iniciar();
