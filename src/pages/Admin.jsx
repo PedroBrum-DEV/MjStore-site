@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import qrcode from "qrcode-generator";
 import { CampoSenha } from "../components/Olho.jsx";
-import { apiAdm, setAcessoAdm, renovarAdm } from "../api.js";
+import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm } from "../api.js";
 import { PREVIA } from "../config.js";
 import { brl, dataHora } from "../ui.js";
 
@@ -318,7 +318,7 @@ function Cupons({ falha }) {
 /* ───────── painel ───────── */
 export default function Admin() {
   const [est, setEst] = useState("verificando"), [aba, setAba] = useState("geral");
-  useEffect(() => { let vivo = true; renovarAdm().then((ok) => vivo && setEst(ok ? "dentro" : "fora")); return () => { vivo = false; }; }, []);
+  useEffect(() => { if (temAcessoAdm()) { setEst("dentro"); return; } let vivo = true; renovarAdm().then((ok) => vivo && setEst(ok ? "dentro" : "fora")); return () => { vivo = false; }; }, []);
   const sair = useCallback(async () => { try { await apiAdm.post("/api/auth/sair?tipo=admin", null, { auth: false }); } catch (e) {} setAcessoAdm(null); setEst("fora"); }, []);
   const falha = useCallback((e) => { if (e && e.status === 401) { setAcessoAdm(null); setEst("fora"); } }, []);
   useEffect(() => { if (est === "dentro") { const t = setInterval(() => { renovarAdm().then((ok) => !ok && setEst("fora")); }, 10 * 60 * 1000); return () => clearInterval(t); } }, [est]);
