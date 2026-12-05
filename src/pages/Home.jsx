@@ -19,7 +19,8 @@ const BANNERS = [
 ];
 
 function Hero({ lista: camisas }) {
-  const lista = [...BANNERS.map((b) => ({ ...b, banner: true })), ...camisas];
+  // O carrossel do topo mostra só os banners (as camisas ficam nas seções abaixo).
+  const lista = BANNERS.map((b) => ({ ...b, banner: true }));
   const [i, setI] = useState(0), nav = useNavigate(), pausa = useRef(false);
   // O carrossel só começa a girar 6 s depois que a animação de abertura some (para o 1º slide ser visto).
   const livre = useRef(0);
@@ -89,7 +90,7 @@ export default function Home() {
   const pronto = S.catStatus === "ok";
   return (
     <>
-      {pronto && destaque.length ? <Hero lista={destaque} /> : <div className="hero" style={{ minHeight: 560 }}><div className="load"><div className="ball" /></div></div>}
+      <Hero lista={[]} />
       <div className="ben"><div className="wrap ben__in">{BEN.map(([ic, t, s]) => <div key={t} className="ben__i"><svg viewBox="0 0 24 24">{Ico[ic]}</svg><div><b>{t}</b><span>{s}</span></div></div>)}</div></div>
       <Reveal><Manto /></Reveal>
 
