@@ -1,113 +1,118 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { api, setAcesso, setRenovador, ApiErro } from "./api";
-import { aleatorio } from "./format";
+// Estado da loja: catálogo (vem da API), sacola e dados locais deste navegador, sessão do cliente.
+import { api, setAcesso, setRenovador } from "./api.js";
+import { aleatorio } from "./ui.js";
+import { useSyncExternalStore } from "react";
 
-const KEY = "mjstore:v2";
-const Ctx = createContext(null);
-export const useStore = () => useContext(Ctx);
-
+const KEY = "mjstore:v4";
 export const VERSAO_LEGAL = 1;
 export const STATUS = [["aguardando", "Aguardando pagamento"], ["pago", "Pago"], ["separado", "Separado"], ["enviado", "Enviado"], ["entregue", "Entregue"]];
 export const stTxt = (s) => (s === "cancelado" ? "Cancelado" : (STATUS.find((x) => x[0] === s) || [])[1] || s);
 export const FORM0 = { nome: "", email: "", tel: "", cep: "", rua: "", numero: "", comp: "", bairro: "", cidade: "", uf: "" };
-export const cpTxt = (k) => (k.t === "pct" ? `${k.v}% de desconto` : k.t === "fix" ? `R$ ${String(k.v).replace(".", ",")} de desconto` : "Frete grátis");
 
-// Produto da API -> formato usado pelas telas (atributos como f, t, c, pa, g ficam no mesmo nível).
 export const adaptar = (p) => ({ ...(p.atributos || {}), id: p.id, n: p.nome, s: p.subtitulo || "", p: Number(p.preco), o: p.preco_antigo != null ? Number(p.preco_antigo) : null,
-  tag: p.selo || "", z: p.tamanhos || [], imagens: p.imagens || [], qtd: p.qtd == null ? 0 : p.qtd, disponivel: p.disponivel !== false && (p.qtd == null || p.qtd > 0) });
+  tag: p.selo || "", z: p.tamanhos || [], imagens: p.imagens || [], est: p.estoque_tam || null, qtd: p.qtd == null ? 0 : p.qtd, disponivel: p.disponivel !== false && (p.qtd == null || p.qtd > 0) });
 export const adaptarTime = (t) => ({ ...(t.atributos || {}), id: t.id, n: t.nome });
 
-export function StoreProvider({ children }) {
-  const [ready, setReady] = useState(false);
-  // dados da loja (vêm da API)
-  const [produtos, setProdutos] = useState([]), [vit, setVit] = useState({ promo: [], mais: [], br: [] }), [times, setTimes] = useState([]);
-  const [loja, setLoja] = useState({ frete_gratis_minimo: 399, pix_desconto_pct: 10, pix: true });
-  const [catStatus, setCatStatus] = useState("carregando"); // carregando | ok | erro
-  // dados locais deste navegador
-  const [cart, setCart] = useState([]), [consent, setConsent] = useState(null), [dispositivo, setDispositivo] = useState(""), [pedidosLocais, setPedidosLocais] = useState([]), [temSessao, setTemSessao] = useState(false), [temAdmin, setTemAdmin] = useState(false);
-  const [form, setForm] = useState(FORM0), [aceito, setAceito] = useState(false), [cp, setCp] = useState(null);
-  // sessão (o token de acesso fica na memória; o de renovação, em cookie HttpOnly)
-  const [sessao, setSessao] = useState({ tipo: null, usuario: null, pronta: false }), [conta, setConta] = useState(null);
-  const sessaoRef = useRef(sessao); sessaoRef.current = sessao;
-  const consentRef = useRef(consent); consentRef.current = consent;
-  const dispRef = useRef(dispositivo); dispRef.current = dispositivo;
+export const S = {
+  produtos: [], byId: {}, vit: { promo: [], mais: [], br: [] }, times: [], loja: { frete_gratis_minimo: 399, pix_desconto_pct: 10, pix: true },
+  catStatus: "carregando", cart: [], consent: null, dispositivo: "", pedidosLocais: [], temSessao: false,
+  sessao: { tipo: null, usuario: null, pronta: false }, conta: null, form: { ...FORM0 }, aceito: false, cp: null,
+};
+const ouvintes = new Set();
+export const ouvir = (fn) => { ouvintes.add(fn); return () => ouvintes.delete(fn); };
+let versao = 0;
+export const avisar = () => { versao++; ouvintes.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); };
+// Hook: re-renderiza o componente sempre que o estado da loja muda.
+export const useLoja = () => { useSyncExternalStore(ouvir, () => versao); return S; };
 
-  const carregarCatalogo = useCallback(async () => {
-    setCatStatus("carregando");
-    try {
-      const [p, v, t, l] = await Promise.all([api.get("/api/produtos", { auth: false }), api.get("/api/vitrines", { auth: false }), api.get("/api/times", { auth: false }), api.get("/api/loja", { auth: false })]);
-      setProdutos(p.map(adaptar)); setVit(v); setTimes(t.map(adaptarTime)); setLoja(l); setCatStatus("ok");
-    } catch (e) { setCatStatus("erro"); }
-  }, []);
-
-  const renovarSessao = useCallback(async (tipo) => {
-    try { const r = await api.post(`/api/auth/renovar?tipo=${tipo}`, null, { auth: false }); setAcesso(r.acesso); return r; } catch (e) { return null; }
-  }, []);
-  const limparSessao = useCallback(() => { setAcesso(null); setSessao({ tipo: null, usuario: null, pronta: true }); setConta(null); setTemSessao(false); setTemAdmin(false); }, []);
-  const carregarConta = useCallback(async () => { try { const c = await api.get("/api/conta"); setConta(c); return c; } catch (e) { return null; } }, []);
-
-  // ── início: dados locais, catálogo e (se havia) sessão de cliente ──
-  useEffect(() => {
-    (async () => {
-      let d = {};
-      try { const raw = await AsyncStorage.getItem(KEY); if (raw) d = JSON.parse(raw); } catch (e) {}
-      setCart(d.cart || []); setConsent(d.consent || null); setPedidosLocais(d.pedidosLocais || []); setTemSessao(!!d.temSessao); setTemAdmin(!!d.temAdmin);
-      const disp = d.dispositivo || aleatorio(); setDispositivo(disp);
-      setReady(true);
-      carregarCatalogo();
-      if (d.temSessao) {
-        const r = await renovarSessao("cliente");
-        if (r) { setSessao({ tipo: "cliente", usuario: null, pronta: true }); carregarConta(); } else limparSessao();
-      } else setSessao({ tipo: null, usuario: null, pronta: true });
-    })();
-    setRenovador(async () => {
-      const tipo = sessaoRef.current.tipo; if (!tipo) return false;
-      const r = await renovarSessao(tipo); if (!r) limparSessao(); return !!r;
-    });
-  }, []);
-  useEffect(() => { if (ready) AsyncStorage.setItem(KEY, JSON.stringify({ cart, consent, dispositivo, pedidosLocais, temSessao, temAdmin })).catch(() => {}); }, [ready, cart, consent, dispositivo, pedidosLocais, temSessao, temAdmin]);
-
-  // ── conta do cliente ──
-  const aplicarLogin = async (r) => { setAcesso(r.acesso); setSessao({ tipo: "cliente", usuario: r.cliente || null, pronta: true }); setTemSessao(true); await carregarConta(); };
-  const entrarCliente = async (email, senha) => aplicarLogin(await api.post("/api/conta/entrar", { email, senha }, { auth: false }));
-  const registrar = async (d) => aplicarLogin(await api.post("/api/conta/registrar", d, { auth: false }));
-  const sair = async () => { const tipo = sessaoRef.current.tipo; if (tipo) { try { await api.post(`/api/auth/sair?tipo=${tipo}`, null, { auth: false }); } catch (e) {} } limparSessao(); };
-  const iniciarSessaoAdmin = (r, email) => { setAcesso(r.acesso); setSessao({ tipo: "admin", usuario: { email }, pronta: true }); setTemAdmin(true); };
-  const restaurarAdmin = async () => { if (!temAdmin) return false;   // sem sessão anterior neste navegador: nem tenta (evita um erro 401 à toa)
-    const r = await renovarSessao("admin"); if (!r) return false; let email = ""; try { email = (await api.get("/api/admin/eu")).email; } catch (e) {} iniciarSessaoAdmin(r, email); return true; };
-
-  // ── sacola ──
-  const byId = useMemo(() => Object.fromEntries(produtos.map((p) => [p.id, p])), [produtos]);
-  const maxDe = (id) => Math.min(20, byId[id] ? byId[id].qtd : 20);
-  const linhas = useMemo(() => cart.filter((l) => byId[l.id]), [cart, byId]);
-  const sub = linhas.reduce((a, l) => a + byId[l.id].p * l.q, 0), qtdItens = linhas.reduce((a, l) => a + l.q, 0);
-  const add = (id, size) => setCart((c) => { const j = c.findIndex((l) => l.id === id && l.size === size); if (j >= 0) return c.map((l, x) => (x === j ? { ...l, q: Math.min(maxDe(id), l.q + 1) } : l)); return [...c, { id, size, q: 1 }]; });
-  const chg = (id, size, d) => setCart((c) => c.map((l) => (l.id === id && l.size === size ? { ...l, q: Math.max(1, Math.min(maxDe(id), l.q + d)) } : l)));
-  const rm = (id, size) => setCart((c) => c.filter((l) => !(l.id === id && l.size === size)));
-  const clear = () => { setCart([]); setCp(null); };
-  const aplicarCupom = async (v) => {
-    const code = (v || "").trim().toUpperCase(); if (!code) return { m: "Digite o código do cupom." };
-    try { const r = await api.post("/api/cupons/validar", { codigo: code, subtotal: sub }, { auth: false }); setCp(r.cupom); return { ok: true }; }
-    catch (e) { return { m: e.message }; }
-  };
-
-  // ── pedidos deste navegador (compras sem conta guardam a senha de acesso do pedido) ──
-  const lembrarPedido = (id, token) => setPedidosLocais((l) => [{ id, token }, ...l.filter((x) => x.id !== id)].slice(0, 30));
-  const tokenLocal = (id) => (pedidosLocais.find((x) => x.id === id) || {}).token;
-
-  // ── privacidade e estatísticas (só com consentimento) ──
-  const confirmarConsent = (stats) => {
-    const c = { v: VERSAO_LEGAL, em: new Date().toISOString(), stats }; setConsent(c);
-    api.post("/api/consentimentos", { dispositivo, versao: VERSAO_LEGAL, estatisticas: stats }, { auth: false }).catch(() => {});
-  };
-  const alterarStats = (stats) => { const c = { ...(consent || { v: VERSAO_LEGAL, em: new Date().toISOString() }), stats }; setConsent(c); api.post("/api/consentimentos", { dispositivo, versao: VERSAO_LEGAL, estatisticas: stats }, { auth: false }).catch(() => {}); };
-  const evento = useCallback((nome, props = {}) => { if (!consentRef.current || !consentRef.current.stats) return; api.post("/api/eventos", { nome, props, dispositivo: dispRef.current }, { auth: false }).catch(() => {}); }, []);
-  const apagarDadosLocais = async () => { await sair(); setCart([]); setCp(null); setPedidosLocais([]); setConsent(null); setForm(FORM0); setAceito(false); };
-
-  const value = { ready, produtos, byId, vit, times, loja, catStatus, carregarCatalogo, cart, linhas, add, chg, rm, clear, sub, qtdItens, maxDe, cp, setCp, aplicarCupom,
-    form, setForm, aceito, setAceito, sessao, conta, carregarConta, entrarCliente, registrar, sair, iniciarSessaoAdmin, restaurarAdmin,
-    pedidosLocais, lembrarPedido, tokenLocal, consent, confirmarConsent, alterarStats, evento, apagarDadosLocais };
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+export function salvar() {
+  try { localStorage.setItem(KEY, JSON.stringify({ cart: S.cart, consent: S.consent, dispositivo: S.dispositivo, pedidosLocais: S.pedidosLocais, temSessao: S.temSessao })); } catch (e) {}
 }
-export { ApiErro };
+export async function carregarCatalogo() {
+  S.catStatus = "carregando"; avisar();
+  try {
+    const [p, v, t, l] = await Promise.all([api.get("/api/produtos", { auth: false }), api.get("/api/vitrines", { auth: false }), api.get("/api/times", { auth: false }), api.get("/api/loja", { auth: false })]);
+    S.produtos = p.map(adaptar); S.byId = Object.fromEntries(S.produtos.map((x) => [x.id, x])); S.vit = v; S.times = t.map(adaptarTime); S.loja = l; S.catStatus = "ok";
+  } catch (e) { S.catStatus = "erro"; }
+  avisar();
+}
+
+async function renovar(tipo) {
+  try { const r = await api.post(`/api/auth/renovar?tipo=${tipo}`, null, { auth: false }); setAcesso(r.acesso); return r; } catch (e) { return null; }
+}
+function limparSessao() { setAcesso(null); S.sessao = { tipo: null, usuario: null, pronta: true }; S.conta = null; S.temSessao = false; salvar(); avisar(); }
+export async function carregarConta() { try { S.conta = await api.get("/api/conta"); avisar(); return S.conta; } catch (e) { return null; } }
+
+export async function iniciar() {
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  S.cart = Array.isArray(d.cart) ? d.cart : []; S.consent = d.consent || null; S.pedidosLocais = d.pedidosLocais || []; S.temSessao = !!d.temSessao;
+  S.dispositivo = d.dispositivo || aleatorio();
+  setRenovador(async () => { const tipo = S.sessao.tipo; if (!tipo) return false; const r = await renovar(tipo); if (!r) limparSessao(); return !!r; });
+  const cat = carregarCatalogo();
+  if (S.temSessao) {
+    const r = await renovar("cliente");
+    if (r) { S.sessao = { tipo: "cliente", usuario: null, pronta: true }; carregarConta(); } else limparSessao();
+  } else S.sessao = { tipo: null, usuario: null, pronta: true };
+  avisar(); salvar();
+  return cat;
+}
+
+const aplicarLogin = async (r) => { setAcesso(r.acesso); S.sessao = { tipo: "cliente", usuario: r.cliente || null, pronta: true }; S.temSessao = true; salvar(); await carregarConta(); avisar(); };
+export const entrarCliente = async (email, senha) => aplicarLogin(await api.post("/api/conta/entrar", { email, senha }, { auth: false }));
+export const registrar = async (d) => aplicarLogin(await api.post("/api/conta/registrar", d, { auth: false }));
+export async function sair() { const tipo = S.sessao.tipo; if (tipo) { try { await api.post(`/api/auth/sair?tipo=${tipo}`, null, { auth: false }); } catch (e) {} } limparSessao(); }
+
+// ── sacola ──
+// Estoque por tamanho: a API manda "estoque_tam" ({P: 5, M: 2}). Sem ele, vale o total da camisa.
+export const esgotado = (p, t) => !!(p && p.est && t in p.est && p.est[t] <= 0);
+export const tamLembrado = () => { try { return localStorage.getItem("mj:tam") || ""; } catch (e) { return ""; } };   // Lei de Tesler: o sistema lembra o tamanho da pessoa
+export const lembrarTam = (t) => { try { localStorage.setItem("mj:tam", t); } catch (e) {} };
+export const maxDe = (id, size) => { const p = S.byId[id]; if (!p) return 20; return Math.min(20, p.est && size in p.est ? p.est[size] : p.qtd); };
+export const linhas = () => S.cart.filter((l) => S.byId[l.id]);
+export const subtotal = () => linhas().reduce((a, l) => a + S.byId[l.id].p * l.q, 0);
+export const qtdItens = () => linhas().reduce((a, l) => a + l.q, 0);
+export function add(id, size) {
+  const j = S.cart.findIndex((l) => l.id === id && l.size === size);
+  if (j >= 0) S.cart[j] = { ...S.cart[j], q: Math.min(maxDe(id, size), S.cart[j].q + 1) }; else S.cart.push({ id, size, q: 1 });
+  salvar(); avisar();
+}
+export function chg(id, size, d) { S.cart = S.cart.map((l) => (l.id === id && l.size === size ? { ...l, q: Math.max(1, Math.min(maxDe(id, size), l.q + d)) } : l)); salvar(); avisar(); }
+export function rm(id, size) { S.cart = S.cart.filter((l) => !(l.id === id && l.size === size)); salvar(); avisar(); }
+export function limparSacola() { S.cart = []; S.cp = null; salvar(); avisar(); }
+// ── cupons que o cliente resgata na conta (válidos por 7 dias, a validade é conferida no servidor) ──
+export const carregarCupons = () => api.get("/api/conta/cupons");
+export const resgatarCupom = (modelo) => api.post("/api/conta/cupons/resgatar", { modelo });
+
+export async function aplicarCupom(v) {
+  const code = (v || "").replace(/\s+/g, "").toUpperCase(); if (!code) return { m: "Digite o código do cupom." };
+  try { const r = await api.post("/api/cupons/validar", { codigo: code, subtotal: subtotal() }, { auth: false }); const c = r.cupom || {}; S.cp = { ...c, t: c.t || c.tipo, v: c.v != null ? c.v : c.valor }; avisar(); return { ok: true }; }
+  catch (e) { return { m: e.message }; }
+}
+
+// ── pedidos feitos neste navegador (sem conta guardam a senha de acesso do pedido) ──
+export function lembrarPedido(id, token) { S.pedidosLocais = [{ id, token }, ...S.pedidosLocais.filter((x) => x.id !== id)].slice(0, 30); salvar(); }
+export const tokenLocal = (id) => (S.pedidosLocais.find((x) => x.id === id) || {}).token;
+
+// ── privacidade e estatísticas (só com consentimento) ──
+export function confirmarConsent(stats) {
+  S.consent = { v: VERSAO_LEGAL, em: new Date().toISOString(), stats }; salvar();
+  api.post("/api/consentimentos", { dispositivo: S.dispositivo, versao: VERSAO_LEGAL, estatisticas: stats }, { auth: false }).catch(() => {});
+}
+export function evento(nome, props = {}) {
+  if (!S.consent || !S.consent.stats) return;
+  api.post("/api/eventos", { nome, props, dispositivo: S.dispositivo }, { auth: false }).catch(() => {});
+}
+
+// ── gaveta da sacola, favoritos e avisos ──
+export const abrirSacola = () => { S.drawer = true; avisar(); };
+export const fecharSacola = () => { S.drawer = false; avisar(); };
+export function favoritar(id) {
+  const k = "mjstore:fav"; let l = []; try { l = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+  l = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; try { localStorage.setItem(k, JSON.stringify(l)); } catch (e) {} S.favs = l; avisar();
+}
+try { S.favs = JSON.parse(localStorage.getItem("mjstore:fav") || "[]"); } catch (e) { S.favs = []; }
+S.drawer = false;
+const av = new Set();
+export const toast = (m) => av.forEach((f) => f(m));
+export const ouvirToast = (f) => { av.add(f); return () => av.delete(f); };

@@ -1,4 +1,4 @@
-import { EMPRESA as E, TROCAS as T, dado } from "./config";
+import { EMPRESA as E, TROCAS as T, dado } from "./config.js";
 
 // MODELO de textos legais. Revise com um advogado antes de publicar. Os dados da loja vêm de src/config.js.
 export const VERSAO_LEGAL = 1;
