@@ -4,7 +4,108 @@
 .gancho{position:absolute;left:50%;top:-14px;width:24px;height:40px;transform:translateX(-50%);z-index:3;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
 .peca__arte--foto{margin-top:12px}
 .peca__arte--foto .foto{object-position:50% 0}
-/* banner de Natal no carrossel do topo */
-.hero__banner{position:relative;display:block;width:100%;min-height:min(640px,82vh);background:#140d08 center/cover no-repeat}
-.hero__banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 50%}
-@media(max-width:700px){.hero__banner{min-height:0;aspect-ratio:16/9}.hero__banner img{object-position:30% 50%}}
+/* banners do carrossel do topo: a arte aparece sempre inteira (sem cortes) */
+.hero__banner{position:relative;display:block;width:100%;aspect-ratio:16/9;max-height:min(720px,80vh);overflow:hidden;background:#0d0d0d}
+.hero__banner img{position:absolute;inset:0;width:100%;height:100%}
+.hero__banner-fundo{object-fit:cover;filter:blur(28px) brightness(.55);transform:scale(1.15)}
+.hero__banner-img{object-fit:contain}
+/* cronômetro "Ofertas do dia" */
+.cd{display:flex;align-items:center;gap:16px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}
+.cd__lbl{display:flex;align-items:center;gap:8px;font:600 13px var(--b);color:var(--ink2);white-space:nowrap}
+.cd__dot{width:8px;height:8px;border-radius:50%;background:#e0262f;box-shadow:0 0 0 0 rgba(224,38,47,.5);animation:cdPulse 1.6s ease-out infinite}
+@keyframes cdPulse{0%{box-shadow:0 0 0 0 rgba(224,38,47,.45)}70%{box-shadow:0 0 0 7px rgba(224,38,47,0)}100%{box-shadow:0 0 0 0 rgba(224,38,47,0)}}
+.cd__d{display:flex;align-items:center;gap:4px}
+.cd__u{display:grid;justify-items:center;min-width:50px;padding:7px 6px 5px;border-radius:8px;background:#111;color:#fff}
+.cd__u b{font:800 22px/1 var(--b);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cd__u small{margin-top:3px;font:600 10px/1 var(--b);text-transform:uppercase;letter-spacing:.08em;color:#9a9a9a}
+.cd__sep{font:800 18px/1 var(--b);color:#111;padding-bottom:12px}
+@media(prefers-reduced-motion:reduce){.cd__dot{animation:none}}
+/* painel: aba Ofertas */
+.of{display:grid;gap:16px}
+.of__fim{display:flex;align-items:center;gap:8px;margin:0 0 12px;font-size:14.5px}
+.of__fim svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+.of__lst{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.of__lst li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--ad-line,#e8e8e8);font-size:14px}
+.of__lst s{color:#9a9a9a}.of__lst b{color:#c0262d}
+.of__vazio{margin:0;color:#6b6b6b;font-size:14px}
+.of__passo{display:flex;gap:10px;align-items:center;margin:6px 0 12px;font-size:14px;color:#3a3a3a}
+.of__passo b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#111;color:#fff;font-size:12px;flex:none}
+.of__bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.of__pct{display:flex;align-items:center;gap:8px;height:44px;padding:0 12px;border:1px solid var(--ad-line,#e3e3e3);border-radius:12px;background:#fff;font:600 13px var(--b)}
+.of__pct input{width:56px;border:0;font:700 16px var(--b);text-align:right;outline:0;background:none}
+.of__pct i{font-style:normal;font-weight:700}
+.of__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;max-height:520px;overflow:auto;padding:2px;margin-bottom:18px}
+.of__it{border:1px solid var(--ad-line,#e3e3e3);border-radius:12px;padding:10px;background:#fff;transition:border-color .2s,box-shadow .2s}
+.of__it.on{border-color:#111;box-shadow:0 0 0 1px #111}
+.of__ck{display:flex;align-items:center;gap:10px;cursor:pointer}
+.of__ck input{width:18px;height:18px;accent-color:#111;flex:none}
+.of__ck img{width:44px;height:44px;object-fit:contain;flex:none}
+.of__ck span{display:grid;gap:2px;min-width:0}.of__ck b{font-size:13.5px;line-height:1.25}.of__ck small{color:#7a7a7a;font-size:12px}
+.of__pr{display:flex;align-items:center;gap:8px;margin-top:10px;font:600 12px var(--b);color:#555}
+.of__pr input{flex:1;min-width:0;height:38px;padding:0 10px;border:1px solid var(--ad-line,#ddd);border-radius:8px;font:700 15px var(--b)}
+.of__pr em{font-style:normal;font-weight:800;color:#fff;background:#c0262d;border-radius:6px;padding:3px 7px;font-size:12px}
+.of__data{display:grid;gap:6px;margin-top:12px;max-width:280px;font:600 13px var(--b)}
+.of__data input{height:44px;padding:0 12px;border:1px solid var(--ad-line,#ddd);border-radius:12px;font:500 14.5px var(--b)}
+.of__resumo{margin:18px 0 4px;font-weight:700;font-size:14.5px}
+.of__dica{margin:0 0 16px;color:#6b6b6b;font-size:13px}
+.hero--banner{overflow:hidden}
+/* provador: sugestão de tamanho por altura e peso */
+.prov{box-sizing:border-box;width:100%;max-width:440px;margin:10px auto 4px;border:1px solid var(--line,#e5e5e5);border-radius:10px;background:#fff;overflow:hidden;text-align:left}
+.prov__abrir{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;font:700 14px var(--b);color:var(--ink,#111)}
+.prov__abrir svg{width:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.prov__abrir i{margin-left:auto;font-style:normal;font-size:18px;line-height:1}
+.prov__c{padding:2px 14px 14px;animation:mjItem .3s cubic-bezier(.23,1,.32,1) both}
+.prov__in{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prov__in label{display:grid;gap:5px;font:600 12px var(--b);color:var(--ink2,#555)}
+.prov__in label div{display:flex;align-items:center;border:1.5px solid var(--line,#ddd);border-radius:8px;padding:0 10px;height:44px;background:#fff}
+.prov__in label div:focus-within{border-color:#111}
+.prov__in input{flex:1;min-width:0;border:0;outline:0;font:700 16px var(--b);background:none}
+.prov__in em{font-style:normal;color:#888;font-size:13px}
+.prov__dica{margin:10px 0 0;font-size:13px;color:#6b6b6b}
+.prov__lst{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.prov__i{display:grid;grid-template-columns:38px 1fr 118px;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;transition:background-color .2s}
+.prov__i b{font-size:15px}
+.prov__i.rec{background:#f1f8f3;box-shadow:inset 0 0 0 1.5px #1f8a4c}
+.prov__bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#e0473f 0%,#f0a43a 24%,#2fa65a 40%,#2fa65a 60%,#7fb3e6 76%,#3b6fd1 100%)}
+.prov__bar i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#111;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transform:translate(-50%,-50%);transition:left .35s cubic-bezier(.23,1,.32,1)}
+.prov__n{font:700 12.5px var(--b);text-align:right}
+.prov__i--mapert .prov__n{color:#c8352d}.prov__i--apert .prov__n{color:#c87a12}.prov__i--ideal .prov__n{color:#1f8a4c}.prov__i--largo .prov__n{color:#3a74c4}.prov__i--mlargo .prov__n{color:#2b55a8}
+.prov__leg{display:grid;grid-template-columns:38px 1fr 118px;gap:10px;padding:0 8px;margin-top:4px;font-size:11px;color:#8a8a8a}
+.prov__leg div{display:flex;justify-content:space-between}
+.prov__rec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:8px;background:#111;color:#fff}
+.prov__rec p{margin:0;font-size:14px}.prov__rec .btn{background:#fff;color:#111;min-height:36px}
+.prov__obs{margin:10px 0 0;font-size:12px;color:#8a8a8a}
+@media(max-width:420px){.prov__i,.prov__leg{grid-template-columns:32px 1fr 100px}}
+/* janela da camisa: rola quando o provador está aberto (centralizada quando cabe) */
+.foco__c{overflow-y:auto;justify-content:safe center;-webkit-overflow-scrolling:touch}
+.foco__info{width:100%}
+.prov__in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prov__in input{width:100%}
+@media(max-width:700px){.foco__c{padding-bottom:84px}}
+/* aviso de comprovante do Pix */
+.comp{margin-top:16px;padding:16px;border:2px solid #d97706;border-radius:10px;background:#fff8eb;color:#3a2a0a}
+.comp p{margin:8px 0 0;font-size:14px;line-height:1.45}
+.comp__t{display:flex;align-items:center;gap:8px;font-size:15px;color:#9a4d00}
+.comp__t svg{width:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.comp__f{color:#b42318}
+.comp__btn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;padding:12px 16px;border-radius:10px;background:#25d366;color:#fff!important;text-decoration:none;box-shadow:0 8px 18px -10px rgba(0,0,0,.45);transition:transform .15s,filter .2s}
+.comp__btn:hover{filter:brightness(.95)}.comp__btn:active{transform:scale(.98)}
+.comp__btn svg{width:30px;height:30px;flex:none}
+.comp__btn span{display:grid;font:800 15px/1.2 var(--b);text-align:left}.comp__btn small{font:600 12.5px var(--b);opacity:.95}
+.comp__ok{color:#1f7a3d;font-weight:600}
+.comp--mini{margin-top:12px;padding:12px 14px}
+.pixbox .comp p,.comp p{color:#3a2a0a!important}.pixbox .comp .comp__f,.comp .comp__f{color:#b42318!important}.pixbox .comp .comp__ok{color:#1f7a3d!important}
+/* carrossel do topo: slides empilhados, troca por deslize */
+.hero__slides{position:relative;width:100%;aspect-ratio:16/9;max-height:min(720px,80vh);overflow:hidden;background:#0d0d0d}
+.hero__slides .hero__slide{position:absolute;inset:0;aspect-ratio:auto;max-height:none;transition:transform .6s cubic-bezier(.23,1,.32,1),opacity .6s cubic-bezier(.23,1,.32,1);will-change:transform,opacity}
+.hero__slide--on{transform:none;opacity:1;z-index:2}
+.hero__slide--antes{transform:translateX(-8%);opacity:0;z-index:1;pointer-events:none}
+.hero__slide--depois{transform:translateX(8%);opacity:0;z-index:1;pointer-events:none}
+@media(max-width:700px){.hero__slides{aspect-ratio:16/10}}
+@media(prefers-reduced-motion:reduce){.hero__slides .hero__slide{transition:opacity .01ms}}
+/* "Hora de vestir a camisa": escudo do time no círculo */
+.manto__c--esc{background:#fff!important;box-shadow:0 0 0 1px var(--line,#e6e6e6),0 10px 22px -16px rgba(0,0,0,.45)!important}
+.manto__c--esc img{width:62%!important;height:62%!important;object-fit:contain!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.12));transition:transform .3s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.manto__i:hover .manto__c--esc img{transform:scale(1.06)}}
+/* a janela da camisa fica dentro da arara: impede que as regras da arara (ul em linha) desmontem a lista do provador */
+.arara .prov .prov__lst{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:auto!important}
+.arara .prov .prov__lst li{flex:none!important;width:auto!important;min-width:0}
