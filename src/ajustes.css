@@ -102,3 +102,7 @@
 .hero__slide--depois{transform:translateX(8%);opacity:0;z-index:1;pointer-events:none}
 @media(max-width:700px){.hero__slides{aspect-ratio:16/10}}
 @media(prefers-reduced-motion:reduce){.hero__slides .hero__slide{transition:opacity .01ms}}
+/* "Hora de vestir a camisa": escudo do time no círculo */
+.manto__c--esc{background:#fff!important;box-shadow:0 0 0 1px var(--line,#e6e6e6),0 10px 22px -16px rgba(0,0,0,.45)!important}
+.manto__c--esc img{width:62%!important;height:62%!important;object-fit:contain!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.12));transition:transform .3s cubic-bezier(.23,1,.32,1)}
+@media (hover:hover){.manto__i:hover .manto__c--esc img{transform:scale(1.06)}}

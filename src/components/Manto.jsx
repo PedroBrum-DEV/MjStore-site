@@ -4,7 +4,7 @@ import { useLoja } from "../store.js";
 import { reduzido, ehMobile } from "../ui.js";
 import Arte from "./Arte.jsx";
 
-// "Hora de vestir a camisa": carrossel dos grandes times do Brasil (4 de SP, 4 do RJ, Grêmio e Internacional), rolagem nativa com encaixe.
+// "Hora de vestir a camisa": escudos dos grandes times (imagens em public/escudos/<id>.webp); carrossel do Brasil (4 de SP, 4 do RJ, Grêmio e Internacional), rolagem nativa com encaixe.
 const GRANDES = ["corinthians", "palmeiras", "santos", "sao-paulo", "flamengo", "fluminense", "botafogo", "vasco", "gremio", "internacional"];
 const claro = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return true; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > .78; };
 function useN() {
@@ -34,7 +34,7 @@ export default function Manto() {
           <div className="manto__t" style={{ "--c": itens.length }}>
             {itens.map(({ t, p }) => (
               <Link key={t.id} to={`/camisas?k=${t.id}`} className="manto__i">
-                <span className="manto__c" style={{ background: claro(p.c && p.c[0]) ? "#2b2b28" : p.c[0] }}><Arte p={p} /></span>
+                <span className="manto__c manto__c--esc"><img src={`/escudos/${t.id}.webp`} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = "none"; }} /></span>
                 <span className="manto__n">{t.n}</span>
               </Link>))}
           </div>
