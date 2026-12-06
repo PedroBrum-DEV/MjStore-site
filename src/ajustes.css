@@ -9,3 +9,14 @@
 .hero__banner img{position:absolute;inset:0;width:100%;height:100%}
 .hero__banner-fundo{object-fit:cover;filter:blur(28px) brightness(.55);transform:scale(1.15)}
 .hero__banner-img{object-fit:contain}
+/* cronômetro "Ofertas do dia" */
+.cd{display:flex;align-items:center;gap:16px;padding:8px 8px 8px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 6px 18px -12px rgba(0,0,0,.25)}
+.cd__lbl{display:flex;align-items:center;gap:8px;font:600 13px var(--b);color:var(--ink2);white-space:nowrap}
+.cd__dot{width:8px;height:8px;border-radius:50%;background:#e0262f;box-shadow:0 0 0 0 rgba(224,38,47,.5);animation:cdPulse 1.6s ease-out infinite}
+@keyframes cdPulse{0%{box-shadow:0 0 0 0 rgba(224,38,47,.45)}70%{box-shadow:0 0 0 7px rgba(224,38,47,0)}100%{box-shadow:0 0 0 0 rgba(224,38,47,0)}}
+.cd__d{display:flex;align-items:center;gap:4px}
+.cd__u{display:grid;justify-items:center;min-width:50px;padding:7px 6px 5px;border-radius:8px;background:#111;color:#fff}
+.cd__u b{font:800 22px/1 var(--b);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cd__u small{margin-top:3px;font:600 10px/1 var(--b);text-transform:uppercase;letter-spacing:.08em;color:#9a9a9a}
+.cd__sep{font:800 18px/1 var(--b);color:#111;padding-bottom:12px}
+@media(prefers-reduced-motion:reduce){.cd__dot{animation:none}}

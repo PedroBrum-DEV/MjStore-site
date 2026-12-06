@@ -43,13 +43,12 @@
   .sec__h a{font-size:12px;white-space:nowrap}
   .sec__t{margin-bottom:16px}
 
-  /* "Ofertas do dia": cronômetro compacto ao lado do título */
-  .sec__h .placar{gap:4px;justify-items:end}
-  .placar__t{display:none}
-  .placar__n{min-width:0}
-  .placar__n b{font-size:18px!important}
-  .placar__n i{display:none}
-  .placar__d{padding:6px 10px}
+  /* "Ofertas do dia": título em cima e cronômetro em largura total */
+  .sec__h--cd{flex-wrap:wrap!important}
+  .cd{width:100%;justify-content:space-between;padding:8px 8px 8px 14px;gap:10px}
+  .cd__u{min-width:44px;padding:6px 4px 4px}
+  .cd__u b{font-size:19px}
+  .cd__u small{font-size:9px}
 
   /* --- "Hora de vestir a camisa": rolagem livre com o dedo, sem passar sozinho --- */
   .manto{padding-bottom:0}

@@ -95,7 +95,7 @@ export default function Home() {
       <Reveal><Manto /></Reveal>
 
       <section className="sec"><div className="wrap">
-        <Reveal className="sec__h"><div><h2>Ofertas do dia</h2></div><Countdown /></Reveal>
+        <Reveal className="sec__h sec__h--cd"><div><h2>Ofertas do dia</h2></div><Countdown /></Reveal>
         {pronto ? <Arara itens={(promo.length ? promo : tudo).slice(0, 4)} /> : <Esqueleto n={4} />}
       </div></section>
 
