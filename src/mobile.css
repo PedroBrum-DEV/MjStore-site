@@ -1,5 +1,9 @@
 /* Links que só existem no menu do celular */
 .so-mob{display:none!important}
+/* botão de filtro (aparece em telas menores que 1000 px) */
+.cat-fbtn{align-items:center;gap:8px}
+.cat-fbtn svg{width:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.cat-fbtn i{font-style:normal;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font-size:12px;display:inline-grid;place-items:center;padding:0 5px}
 
 /* ============ LAYOUT DO CELULAR (até 700 px) — o desktop não muda ============ */
 @media (max-width:700px){
@@ -22,6 +26,7 @@
   .nav.menu-on a:last-child{border-bottom:0}
   .nav.menu-on .so-mob{display:flex!important;color:var(--ink2)}
   .nav.menu-on .ul{display:none}
+  .nav.menu-on a[href="/camisas"],.nav.menu-on a[href="/camisas?o=menor"]{display:none}
 
   /* --- banner do topo: sem setas, passa sozinho --- */
   .hero__nav{display:none}
@@ -55,13 +60,9 @@
   .manto__n{font-size:13px;text-align:center;line-height:1.25}
   .manto__d{display:none}
 
-  /* --- arara: rolagem livre com o dedo, sem setas e sem passar sozinha --- */
-  .arara--c{padding-bottom:0}
-  .arara__seta{display:none!important}
-  .arara__sc{scroll-snap-type:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
-  .arara__trilho{width:calc(var(--t,1) * 58%)!important}
-  .arara--c ul{padding-right:12px}
-  .peca__n{font-size:13px}
+  /* --- arara: no celular vira grade de 2 colunas (sem arrastar para o lado) --- */
+  .arara__l{margin-bottom:6px}
+  .peca__n{font-size:13px;line-height:1.3}
   .peca__p b{font-size:15px}
   .peca__pix{font-size:12px}
 
@@ -80,6 +81,33 @@
   .ft__g{gap:26px}
   .ft__g>div:nth-child(4){display:none}
   .ft__end{font-size:12px}
+
+  /* seções que só aparecem no computador (personalizar e novidades) */
+  .so-desk{display:none!important}
+
+  /* --- catálogo: barra de filtro e ordenação --- */
+  .crumbs{display:none}
+  .page__h{margin:18px 0 14px}
+  .page__h h1{font-size:28px!important}
+  .page__h p{display:none}
+  .cat-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+  .cat-top>span{grid-column:1/-1;grid-row:2;font-size:13px}
+  .cat-fbtn{display:flex!important;align-items:center;justify-content:center;gap:8px;height:44px;min-height:44px;padding:0 14px;border:1.5px solid var(--ink)!important;background:#fff!important;color:var(--ink)!important;font-weight:700}
+  .cat-fbtn svg{width:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  .cat-fbtn i{font-style:normal;min-width:20px;height:20px;border-radius:10px;background:var(--ink);color:#fff;font-size:12px;display:grid;place-items:center;padding:0 5px}
+  .cat-top select{width:100%;height:44px;border-radius:2px;border:1.5px solid var(--line);font:600 14px var(--b);padding:0 12px}
+
+  /* --- painel de filtros: cabeçalho fixo, opções compactas e botão fixo embaixo --- */
+  .filt{padding:0 18px 0;gap:0;display:block}
+  .filt>div:first-child{position:sticky;top:0;z-index:2;background:#fff;padding:16px 0 12px;border-bottom:1px solid var(--line);display:flex!important}
+  .filt>div:first-child b{font-size:22px!important}
+  .filt>div:not(:first-child){padding:18px 0;border-bottom:1px solid var(--line)}
+  .filt h4{font-size:13px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:12px}
+  .filt .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .filt .chip{min-height:36px;padding:0 14px;font-size:14px;border-radius:999px}
+  .filt>.btn--light{margin:16px 0 0;width:100%}
+  .filt>.btn.fbtn{position:sticky;bottom:0;z-index:2;display:flex!important;justify-content:center;width:calc(100% + 36px);margin:18px -18px 0;height:56px;border-radius:0;box-shadow:0 -8px 20px -12px rgba(0,0,0,.3)}
+  body:has(.filt.open) .fab{display:none!important}
 
   /* sacola: sem "Mais vendidas" no celular */
   .cart__sug{display:none}

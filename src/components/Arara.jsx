@@ -5,7 +5,7 @@ import Giro from "./Giro.jsx";
 import { temCostas } from "./Arte.jsx";
 import Reveal from "./Reveal.jsx";
 import { useLoja, add, toast, favoritar, esgotado } from "../store.js";
-import { brl, pctOff, ehMobile } from "../ui.js";
+import { brl, pctOff, ehMobile, useMobile } from "../ui.js";
 import { voar } from "../fx.js";
 
 export const Cabide = ({ gancho = false }) => gancho ? (
@@ -107,7 +107,9 @@ function Peca({ p, k, abrir }) {
 
 // Arara de roupas: camisas penduradas em cabides, levemente de lado e balançando. Clicar abre a camisa em destaque.
 // Por padrão é uma arara só, que passa para o lado (setas, arrastar e automático). Com `grade`, quebra em várias barras.
-export default function Arara({ itens, grade = false }) {
+export default function Arara({ itens: todos, grade: gradeP = false }) {
+  // No celular a arara não passa para o lado: vira grade de 2 colunas (estável no iPhone), com até 6 camisas.
+  const mob = useMobile(), grade = gradeP || mob, itens = mob && !gradeP ? todos.slice(0, 6) : todos;
   const cols = useColunas(), [aberto, setAberto] = useState(null), sc = useRef(null), pausa = useRef(false), [ext, setExt] = useState({ ini: true, fim: false });
   const linhas = useMemo(() => { const r = []; for (let k = 0; k < itens.length; k += cols) r.push(itens.slice(k, k + cols)); return r; }, [itens, cols]);
   const medir = () => { const e = sc.current; if (!e) return; setExt({ ini: e.scrollLeft < 4, fim: e.scrollLeft + e.clientWidth >= e.scrollWidth - 4 }); };

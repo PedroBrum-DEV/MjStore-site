@@ -24,6 +24,7 @@ export default function Catalogo() {
   const GRUPOS = [["eur", "Europeus"], ["sul", "Sul-americanos"]], tams = [...new Set(S.produtos.flatMap((p) => p.z))];
   const titulo = k ? (S.times.find((t) => t.id === k) || {}).n || (S.produtos.find((p) => p.k === k) ? nomeTime(S.produtos.find((p) => p.k === k)) : "Camisas") : (FS.find((x) => x[0] === f) || [])[1] && f ? FS.find((x) => x[0] === f)[1] : q ? `Busca: ${q}` : "Todas as camisas";
   const temFiltro = f || k || q || r || z;
+  const nFiltros = [f, k || r, z].filter(Boolean).length;
   const Filtros = (
     <>
       <div><h4>Categoria</h4><div className="opts">{FS.map(([key, l]) => <button key={key} className="chip" aria-pressed={f === key && !k} onClick={() => set({ f: key, k: "", r: "" })}>{l}</button>)}</div></div>
@@ -44,7 +45,7 @@ export default function Catalogo() {
         </aside>
         <div>
           <div className="cat-top">
-            <button className="chip fbtn" onClick={() => setAberto(true)}>Filtros{temFiltro ? " •" : ""}</button>
+            <button className="chip fbtn cat-fbtn" onClick={() => setAberto(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filtrar{nFiltros ? <i>{nFiltros}</i> : null}</button>
             <span style={{ color: "var(--ink3)" }} aria-live="polite">{lista.length} {lista.length === 1 ? "camisa" : "camisas"}</span>
             <select value={o} onChange={(e) => set({ o: e.target.value === "rel" ? "" : e.target.value })} aria-label="Ordenar">{ORD.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </div>

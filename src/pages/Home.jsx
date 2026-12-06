@@ -104,14 +104,14 @@ export default function Home() {
         {pronto ? <Arara itens={(mais.length ? mais : tudo).slice(0, 8)} /> : <Esqueleto n={4} />}
       </div></section>
 
-      <section className="sec" style={{ paddingTop: 0 }}><div className="wrap">
+      <section className="sec so-desk" style={{ paddingTop: 0 }}><div className="wrap">
         <Reveal><div className="band">
           <div className="band__t"><div className="mono" style={{ color: "var(--gold)", marginBottom: 12 }}>Exclusiva</div><h2>Sua camisa com seu nome e número</h2><p>Escolha o modelo, coloque o nome e o número que você quiser. Feita para você.</p><button className="btn btn--gold" onClick={() => nav("/camisas?f=per")}>Personalizar</button></div>
           <div className="band__art"><div style={{ display: "grid", placeItems: "center", width: "100%" }}><Shirt t="hoops" c={["#17563E", "#F4ECDC", "#F5C400"]} num="10" /></div></div>
         </div></Reveal>
       </div></section>
 
-      <section className="sec" style={{ paddingTop: 0 }}><div className="wrap">
+      <section className="sec so-desk" style={{ paddingTop: 0 }}><div className="wrap">
         <Reveal><div className="news">
           <div><h2>Receba as novidades</h2><p style={{ color: "#bdbab0", marginTop: 10 }}>Receba lançamentos e ofertas antes de todo mundo.</p></div>
           <form onSubmit={(e) => { e.preventDefault(); if (/^\S+@\S+\.\S+$/.test(email)) { toast("Pronto! Você está na lista."); setEmail(""); } else toast("Informe um e-mail válido."); }}>
