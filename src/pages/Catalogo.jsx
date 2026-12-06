@@ -28,7 +28,7 @@ export default function Catalogo() {
   const Filtros = (
     <>
       <div><h4>Categoria</h4><div className="opts">{FS.map(([key, l]) => <button key={key} className="chip" aria-pressed={f === key && !k} onClick={() => set({ f: key, k: "", r: "" })}>{l}</button>)}</div></div>
-      {(f === "sel" || f === "clu") && GRUPOS.map(([g, nome]) => { const l = times(g); return l.length ? <div key={g}><h4>{f === "sel" ? (g === "eur" ? "Seleções europeias" : "Seleções sul-americanas") : (g === "eur" ? "Clubes europeus" : "Clubes sul-americanos")}</h4><div className="opts"><button className="chip" aria-pressed={r === g && !k} onClick={() => set({ r: g, k: "" })}>Todos</button>{l.map(([id, n]) => <button key={id} className="chip" aria-pressed={k === id} onClick={() => set({ k: k === id ? "" : id, r: k === id ? "" : g })}>{n}</button>)}</div></div> : null; })}
+      {(f === "sel" || f === "clu") && GRUPOS.map(([g, nome]) => { const l = times(g); return l.length ? <div key={g}><h4>{f === "sel" ? (g === "eur" ? "Seleções europeias" : "Seleções das Américas") : (g === "eur" ? "Clubes europeus" : "Clubes sul-americanos")}</h4><div className="opts"><button className="chip" aria-pressed={r === g && !k} onClick={() => set({ r: g, k: "" })}>Todos</button>{l.map(([id, n]) => <button key={id} className="chip" aria-pressed={k === id} onClick={() => set({ k: k === id ? "" : id, r: k === id ? "" : g })}>{n}</button>)}</div></div> : null; })}
       <div><h4>Tamanho</h4><div className="opts">{tams.map((x) => <button key={x} className="chip" aria-pressed={z === x} onClick={() => set({ z: z === x ? "" : x })}>{x}</button>)}</div></div>
       {temFiltro && <button className="btn btn--light btn--sm" onClick={() => setSp({}, { replace: true })}>Limpar filtros</button>}
     </>
