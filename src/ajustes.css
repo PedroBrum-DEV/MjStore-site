@@ -95,3 +95,11 @@
 .comp__ok{color:#1f7a3d;font-weight:600}
 .comp--mini{margin-top:12px;padding:12px 14px}
 .pixbox .comp p,.comp p{color:#3a2a0a!important}.pixbox .comp .comp__f,.comp .comp__f{color:#b42318!important}.pixbox .comp .comp__ok{color:#1f7a3d!important}
+/* carrossel do topo: slides empilhados, troca por deslize */
+.hero__slides{position:relative;width:100%;aspect-ratio:16/9;max-height:min(720px,80vh);overflow:hidden;background:#0d0d0d}
+.hero__slides .hero__slide{position:absolute;inset:0;aspect-ratio:auto;max-height:none;transition:transform .6s cubic-bezier(.23,1,.32,1),opacity .6s cubic-bezier(.23,1,.32,1);will-change:transform,opacity}
+.hero__slide--on{transform:none;opacity:1;z-index:2}
+.hero__slide--antes{transform:translateX(-8%);opacity:0;z-index:1;pointer-events:none}
+.hero__slide--depois{transform:translateX(8%);opacity:0;z-index:1;pointer-events:none}
+@media(max-width:700px){.hero__slides{aspect-ratio:16/10}}
+@media(prefers-reduced-motion:reduce){.hero__slides .hero__slide{transition:opacity .01ms}}

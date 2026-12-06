@@ -44,13 +44,15 @@ function Hero({ lista: camisas }) {
   </>;
   if (p.banner) return (
     <section className="hero hero--banner" onMouseEnter={() => (pausa.current = true)} onMouseLeave={() => (pausa.current = false)} aria-roledescription="carrossel">
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={p.id} initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -60 }} transition={{ duration: .45, ease: [.23, 1, .32, 1] }}>
-          {p.href
-            ? <a className="hero__banner" href={p.href} target="_blank" rel="noopener noreferrer"><img className="hero__banner-fundo" src={p.img} alt="" aria-hidden="true" /><img className="hero__banner-img" src={p.img} alt={p.alt} /></a>
-            : <Link className="hero__banner" to={p.link}><img className="hero__banner-fundo" src={p.img} alt="" aria-hidden="true" /><img className="hero__banner-img" src={p.img} alt={p.alt} /></Link>}
-        </motion.div>
-      </AnimatePresence>
+      {/* Todos os banners ficam carregados, um sobre o outro: a troca é só um deslize (sem tela branca esperando a imagem). */}
+      <div className="hero__slides">
+        {lista.map((b, k) => {
+          const pos = k === i ? "on" : k === (i - 1 + lista.length) % lista.length ? "antes" : "depois";
+          const imgs = <><img className="hero__banner-fundo" src={b.img} alt="" aria-hidden="true" decoding="async" /><img className="hero__banner-img" src={b.img} alt={b.alt} decoding="async" fetchpriority={k === 0 ? "high" : "low"} /></>;
+          const prop = { key: b.id, className: "hero__banner hero__slide hero__slide--" + pos, "aria-hidden": k !== i, tabIndex: k === i ? 0 : -1 };
+          return b.href ? <a {...prop} href={b.href} target="_blank" rel="noopener noreferrer">{imgs}</a> : <Link {...prop} to={b.link}>{imgs}</Link>;
+        })}
+      </div>
       {navs}
     </section>
   );
