@@ -8,7 +8,7 @@ export default function Countdown() {
     <div className="cd" role="timer" aria-label={`Oferta termina em ${t[0]} horas, ${t[1]} minutos e ${t[2]} segundos`}>
       <span className="cd__lbl" aria-hidden="true"><i className="cd__dot" />Termina em</span>
       <div className="cd__d" aria-hidden="true">
-        {t.map((v, i) => <span key={i} style={{ display: "contents" }}>{i > 0 && <span className="cd__sep">:</span>}<span className="cd__u"><b>{p(v)}</b><small>{nomes[i]}</small></span></span>)}
+        {t.map((v, i) => <span key={i} style={{ display: "contents" }}>{i > 0 && <span className="cd__sep">:</span>}<span className="cd__u"><b key={v}>{p(v)}</b><small>{nomes[i]}</small></span></span>)}
       </div>
     </div>
   );

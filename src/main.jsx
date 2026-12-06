@@ -6,6 +6,7 @@ import { PREVIA } from "./config.js";
 import "./styles.css";
 import "./ajustes.css";
 import "./mobile.css";
+import "./anim.css";
 import Erro from "./components/Erro.jsx";
 
 // Na prévia (arquivo único, dentro de uma moldura) a navegação fica em memória; em produção usa URLs normais.

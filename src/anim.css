@@ -1,0 +1,72 @@
+/* ===== Microanimações e transições (computador e celular) ===== */
+
+/* Botão do WhatsApp: escondido durante a abertura e o carregamento, aparece suave depois */
+.fab,.mj-whatsapp{transition:opacity .45s ease,transform .2s ease,bottom .25s ease!important}
+html.intro-vis .fab,html.intro-vis .mj-whatsapp,
+body:has(.ldgm:not(.ldgm--saida)) .fab,body:has(.ldgm:not(.ldgm--saida)) .mj-whatsapp{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+
+@media (prefers-reduced-motion:no-preference){
+  /* troca de página: o conteúdo entra subindo de leve */
+  main.pg{animation:mjPagina .45s cubic-bezier(.23,1,.32,1) both}
+  @keyframes mjPagina{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* botões, chips e ícones: resposta ao toque/clique */
+  .btn,.chip,.size,.ibtn,.cat-fbtn,.arara__seta,.hero__nav,.foco__virar,.fav{transition:transform .16s cubic-bezier(.23,1,.32,1),background-color .2s ease,color .2s ease,border-color .2s ease,box-shadow .2s ease,opacity .2s ease}
+  .btn:active,.chip:active,.size:active,.ibtn:active,.cat-fbtn:active,.foco__virar:active{transform:scale(.96)}
+  @media (hover:hover){
+    .btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px -10px rgba(0,0,0,.45)}
+    .ibtn:hover{transform:translateY(-1px)}
+  }
+
+  /* favoritar: o coração dá um "pulo" */
+  .fav.on svg{animation:mjPop .38s cubic-bezier(.23,1.6,.32,1)}
+  @keyframes mjPop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+
+  /* camisas na arara: sobem um pouco ao passar o mouse / afundam ao tocar */
+  .peca__arte{transition:transform .35s cubic-bezier(.23,1,.32,1)}
+  @media (hover:hover){.peca__lk:hover .peca__arte{transform:translateY(-6px) scale(1.02)}}
+  .peca__lk:active .peca__arte{transform:scale(.98)}
+  .peca__n{transition:color .2s ease}
+
+  /* círculos dos times */
+  .manto__c{transition:transform .3s cubic-bezier(.23,1,.32,1),box-shadow .3s ease}
+  @media (hover:hover){.manto__i:hover .manto__c{transform:scale(1.05);box-shadow:0 0 0 3px #fff,0 0 0 5px #111}}
+  .manto__i:active .manto__c{transform:scale(.95)}
+
+  /* links com sublinhado que corre */
+  .sec__h a{transition:opacity .2s ease}.sec__h a:hover{opacity:.65}
+  .ft a{transition:color .2s ease,padding-left .2s ease}
+  @media (hover:hover){.ft a:hover{padding-left:4px}}
+
+  /* menu do celular abre deslizando, item por item */
+  .nav.menu-on{animation:mjMenu .28s cubic-bezier(.23,1,.32,1) both}
+  .nav.menu-on a{animation:mjItem .35s cubic-bezier(.23,1,.32,1) both}
+  .nav.menu-on a:nth-child(2){animation-delay:.03s}.nav.menu-on a:nth-child(3){animation-delay:.06s}.nav.menu-on a:nth-child(4){animation-delay:.09s}
+  .nav.menu-on a:nth-child(5){animation-delay:.12s}.nav.menu-on a:nth-child(6){animation-delay:.15s}.nav.menu-on a:nth-child(7){animation-delay:.18s}
+  .nav.menu-on a:nth-child(8){animation-delay:.21s}.nav.menu-on a:nth-child(9){animation-delay:.24s}
+  @keyframes mjMenu{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  @keyframes mjItem{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+
+  /* filtros: opções aparecem suaves quando o painel abre */
+  .filt.open>div{animation:mjItem .35s cubic-bezier(.23,1,.32,1) both}
+  .filt.open>div:nth-child(2){animation-delay:.05s}.filt.open>div:nth-child(3){animation-delay:.1s}.filt.open>div:nth-child(4){animation-delay:.15s}.filt.open>div:nth-child(5){animation-delay:.2s}
+
+  /* cronômetro: os números trocam com um leve deslize */
+  .cd__u b{display:inline-block;animation:mjTick .35s ease}
+  @keyframes mjTick{from{opacity:.4;transform:translateY(-3px)}to{opacity:1;transform:none}}
+
+  /* contador da sacola */
+  .ibtn .n{animation:mjPop .35s cubic-bezier(.23,1.6,.32,1)}
+
+  /* imagens das camisas entram com fade ao carregar a página */
+  .giro .foto{animation:mjFoto .5s ease both}
+  @keyframes mjFoto{from{opacity:0}to{opacity:1}}
+
+  /* cabeçalho: sombra suave ao rolar */
+  .hd{transition:box-shadow .3s ease,background-color .3s ease}
+  .hd.sc{box-shadow:0 8px 24px -18px rgba(0,0,0,.45)}
+
+  /* botão do WhatsApp */
+  @media (hover:hover){.fab:hover{transform:scale(1.07)}}
+  .fab:active{transform:scale(.94)}
+}
