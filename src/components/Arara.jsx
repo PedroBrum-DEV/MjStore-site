@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Giro from "./Giro.jsx";
+import Provador from "./Provador.jsx";
 import { temCostas } from "./Arte.jsx";
 import Reveal from "./Reveal.jsx";
 import { useLoja, add, toast, favoritar, esgotado } from "../store.js";
@@ -76,6 +77,7 @@ function Foco({ itens, i, setI, fechar }) {
           {pct > 0 && S.loja.pix && <p className="foco__pix">{brl(p.p * (1 - pct / 100))} no Pix</p>}
           {p.disponivel ? <>
             <div className="foco__tam" role="group" aria-label="Tamanho">{p.z.map((x) => <button key={x} className="size" disabled={esgotado(p, x)} title={esgotado(p, x) ? "Tamanho esgotado" : undefined} aria-pressed={z === x} onClick={() => { setZ(x); setDica(""); }}>{x}</button>)}</div>
+            <Provador tamanhos={p.z} escolhido={z} indisponivel={(t) => esgotado(p, t)} onEscolher={(t) => { setZ(t); setDica(""); }} />
             {dica && <p className="foco__dica" role="alert">{dica}</p>}
             <div className="foco__ac"><button className="btn" onClick={comprar}>Adicionar à sacola</button><Link className="btn btn--light" to={`/produto/${p.id}`} onClick={fechar}>Ver detalhes</Link></div>
           </> : <p className="foco__dica">Esgotado no momento.</p>}

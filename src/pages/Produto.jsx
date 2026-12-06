@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Provador from "../components/Provador.jsx";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useLoja, add, abrirSacola, evento, toast, esgotado, tamLembrado, lembrarTam } from "../store.js";
 import { api } from "../api.js";
@@ -52,6 +53,7 @@ export default function Produto() {
           <div className="comum">
           <span className="lbl" id="lz">Tamanho</span>
           <div className="sizes" role="group" aria-labelledby="lz">{p.z.map((t) => <button key={t} className="size" disabled={esgotado(p, t)} title={esgotado(p, t) ? "Tamanho esgotado" : undefined} aria-pressed={z === t} onClick={() => { setZ(t); lembrarTam(t); setDica(""); }}>{t}</button>)}</div>
+          <Provador tamanhos={p.z} escolhido={z} indisponivel={(t) => esgotado(p, t)} onEscolher={(t) => { setZ(t); lembrarTam(t); setDica(""); }} />
           {p.qtd > 0 && p.qtd <= 5 && <p className="low">Últimas {p.qtd} unidades</p>}
           <div className="buy">
             <div className="pdp__ac" ref={refAc}><button className="btn btn--gold btn--block" onClick={comprar} disabled={out}>{out ? "Esgotado" : "Adicionar à sacola"}</button><Coracao id={p.id} className="fav--pdp" /></div>

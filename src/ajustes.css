@@ -49,3 +49,36 @@
 .of__resumo{margin:18px 0 4px;font-weight:700;font-size:14.5px}
 .of__dica{margin:0 0 16px;color:#6b6b6b;font-size:13px}
 .hero--banner{overflow:hidden}
+/* provador: sugestão de tamanho por altura e peso */
+.prov{box-sizing:border-box;width:100%;max-width:440px;margin:10px auto 4px;border:1px solid var(--line,#e5e5e5);border-radius:10px;background:#fff;overflow:hidden;text-align:left}
+.prov__abrir{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;background:none;font:700 14px var(--b);color:var(--ink,#111)}
+.prov__abrir svg{width:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.prov__abrir i{margin-left:auto;font-style:normal;font-size:18px;line-height:1}
+.prov__c{padding:2px 14px 14px;animation:mjItem .3s cubic-bezier(.23,1,.32,1) both}
+.prov__in{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prov__in label{display:grid;gap:5px;font:600 12px var(--b);color:var(--ink2,#555)}
+.prov__in label div{display:flex;align-items:center;border:1.5px solid var(--line,#ddd);border-radius:8px;padding:0 10px;height:44px;background:#fff}
+.prov__in label div:focus-within{border-color:#111}
+.prov__in input{flex:1;min-width:0;border:0;outline:0;font:700 16px var(--b);background:none}
+.prov__in em{font-style:normal;color:#888;font-size:13px}
+.prov__dica{margin:10px 0 0;font-size:13px;color:#6b6b6b}
+.prov__lst{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.prov__i{display:grid;grid-template-columns:38px 1fr 118px;align-items:center;gap:10px;padding:7px 8px;border-radius:8px;transition:background-color .2s}
+.prov__i b{font-size:15px}
+.prov__i.rec{background:#f1f8f3;box-shadow:inset 0 0 0 1.5px #1f8a4c}
+.prov__bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#e0473f 0%,#f0a43a 24%,#2fa65a 40%,#2fa65a 60%,#7fb3e6 76%,#3b6fd1 100%)}
+.prov__bar i{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:#111;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transform:translate(-50%,-50%);transition:left .35s cubic-bezier(.23,1,.32,1)}
+.prov__n{font:700 12.5px var(--b);text-align:right}
+.prov__i--mapert .prov__n{color:#c8352d}.prov__i--apert .prov__n{color:#c87a12}.prov__i--ideal .prov__n{color:#1f8a4c}.prov__i--largo .prov__n{color:#3a74c4}.prov__i--mlargo .prov__n{color:#2b55a8}
+.prov__leg{display:grid;grid-template-columns:38px 1fr 118px;gap:10px;padding:0 8px;margin-top:4px;font-size:11px;color:#8a8a8a}
+.prov__leg div{display:flex;justify-content:space-between}
+.prov__rec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:10px 12px;border-radius:8px;background:#111;color:#fff}
+.prov__rec p{margin:0;font-size:14px}.prov__rec .btn{background:#fff;color:#111;min-height:36px}
+.prov__obs{margin:10px 0 0;font-size:12px;color:#8a8a8a}
+@media(max-width:420px){.prov__i,.prov__leg{grid-template-columns:32px 1fr 100px}}
+/* janela da camisa: rola quando o provador está aberto (centralizada quando cabe) */
+.foco__c{overflow-y:auto;justify-content:flex-start;-webkit-overflow-scrolling:touch}
+.foco__c>:first-child{margin-top:auto}.foco__c>:last-child{margin-bottom:auto}
+.foco__info{width:100%}
+.prov__in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prov__in input{width:100%}
+@media(max-width:700px){.foco__c{padding-bottom:84px}}
