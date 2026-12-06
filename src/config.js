@@ -1,6 +1,8 @@
 // CONFIGURAÇÃO DA LOJA. Nada aqui é secreto.
 // Endereço da API (Render), sem barra no final. Com o domínio pronto: https://api.SEUDOMINIO.com.br
 export const API_URL = "https://mjstore-api.onrender.com";
+// Ofertas com prazo (função no Supabase): leitura pública; criar/encerrar exige o acesso do painel.
+export const OFERTAS_URL = "https://afvachbppfngfoyjeoxk.supabase.co/functions/v1/ofertas";
 
 export const EMPRESA = {
   fantasia: "MjStore",

@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate } from "react-router-dom";
 import qrcode from "qrcode-generator";
 import { CampoSenha } from "../components/Olho.jsx";
-import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, urlMidia } from "../api.js";
-import { PREVIA } from "../config.js";
+import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, tokenAdm, urlMidia } from "../api.js";
+import { PREVIA, OFERTAS_URL } from "../config.js";
 import { brl, dataHora } from "../ui.js";
 
 // PAINEL DA LOJA. Fala com as rotas /api/admin/* da API. O token fica só na memória; o de renovação é cookie HttpOnly.
@@ -77,6 +77,7 @@ const ICO = {
   caixa: ["M3 8l9-5 9 5v8l-9 5-9-5V8Z", "M3 8l9 5 9-5", "M12 13v8"],
   dinheiro: ["M12 3v18", "M16 7.5c0-1.7-1.8-3-4-3s-4 1.2-4 3 1.6 2.6 4 3 4 1.2 4 3-1.8 3-4 3-4-1.3-4-3"],
   busca: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "m20 20-3.5-3.5"],
+  ofertas: ["M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z", "M7.5 7.5h.01"],
 };
 const Esq = ({ n = 4 }) => <div className="ad__skw" aria-busy="true" aria-label="Carregando">{Array.from({ length: n }, (_, i) => <div key={i} className="ad__sk" style={{ width: `${92 - i * 11}%` }} />)}</div>;
 
@@ -349,11 +350,104 @@ function Cupons({ falha }) {
 }
 
 /* ───────── painel ───────── */
+
+/* ───────── ofertas com prazo ───────── */
+const DURACOES = [["6h", "6 horas", 6], ["12h", "12 horas", 12], ["24h", "24 horas", 24], ["3d", "3 dias", 72], ["7d", "7 dias", 168], ["outro", "Escolher data", 0]];
+const paraLocal = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 16); };
+async function chamarOfertas(metodo, corpo) {
+  if (PREVIA) return { ativa: metodo === "POST", fim: corpo && corpo.fim, itens: corpo ? corpo.itens.map((x) => ({ produto: x.produto, preco_oferta: x.preco })) : [] };
+  const ir = () => fetch(OFERTAS_URL, { method: metodo, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (tokenAdm() || "") }, body: corpo ? JSON.stringify(corpo) : undefined });
+  let r = await ir();
+  if (r.status === 401 && (await renovarAdm())) r = await ir();
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.erro && j.erro.mensagem) || "Não foi possível salvar a oferta.");
+  return j;
+}
+function Ofertas({ falha }) {
+  const [lista, setLista] = useState(null), [atual, setAtual] = useState(null), [sel, setSel] = useState({}), [q, setQ] = useState("");
+  const [pct, setPct] = useState("15"), [dur, setDur] = useState("24h"), [data, setData] = useState(() => paraLocal(new Date(Date.now() + 86400000)));
+  const [ok, setOk] = useState(""), [er, setEr] = useState(""), [oc, setOc] = useState(false);
+  const carregar = useCallback(async () => {
+    try {
+      const [l, o] = await Promise.all([apiAdm.get("/api/admin/produtos"), PREVIA ? Promise.resolve({ ativa: false }) : fetch(OFERTAS_URL, { cache: "no-store" }).then((r) => r.json())]);
+      setLista(l); setAtual(o);
+    } catch (e) { setEr(msgErro(e)); falha(e); }
+  }, [falha]);
+  useEffect(() => { carregar(); }, [carregar]);
+  const nomeDe = (id) => ((lista || []).find((x) => x.id === id) || {}).nome || "Camisa " + id;
+  const original = (x) => { const it = atual && atual.ativa && (atual.itens || []).find((i) => i.produto === x.id); return it ? Number(it.preco_original) : Number(x.preco); };
+  const comPct = (x, p) => (Math.round(original(x) * (1 - (Number(p) || 0) / 100) * 100) / 100).toFixed(2);
+  const marcar = (x) => setSel((s) => { const n = { ...s }; if (n[x.id] != null) delete n[x.id]; else n[x.id] = comPct(x, pct); return n; });
+  const aplicarPct = () => setSel((s) => Object.fromEntries(Object.keys(s).map((id) => [id, comPct((lista || []).find((x) => String(x.id) === id), pct)])));
+  const fimEscolhido = () => { const d = DURACOES.find((x) => x[0] === dur); return d && d[2] ? new Date(Date.now() + d[2] * 3600e3) : new Date(data); };
+  const publicar = async () => {
+    setEr(""); setOk("");
+    const itens = Object.entries(sel).map(([id, preco]) => ({ produto: Number(id), preco: Number(preco) }));
+    if (!itens.length) return setEr("Marque pelo menos uma camisa.");
+    const ruim = itens.find((i) => { const x = lista.find((y) => y.id === i.produto); return !(i.preco > 0) || i.preco >= original(x); });
+    if (ruim) return setEr(`O preço de oferta de ${nomeDe(ruim.produto)} precisa ser maior que zero e menor que ${brl(original(lista.find((y) => y.id === ruim.produto)))}.`);
+    const fim = fimEscolhido();
+    if (isNaN(fim.getTime()) || fim.getTime() < Date.now() + 5 * 60000) return setEr("Escolha um término pelo menos 5 minutos à frente.");
+    if (atual && atual.ativa && !confirm("Já existe uma oferta ativa. Ela será substituída por esta. Continuar?")) return;
+    setOc(true);
+    try { const o = await chamarOfertas("POST", { itens, fim: fim.toISOString() }); setAtual(o); setSel({}); setOk(`Oferta publicada com ${itens.length} camisa${itens.length > 1 ? "s" : ""}, até ${dataHora(fim.toISOString())}.`); await carregar(); }
+    catch (e) { setEr(msgErro(e)); }
+    setOc(false);
+  };
+  const encerrar = async () => {
+    if (!confirm("Encerrar a oferta agora? Os preços voltam ao normal na hora.")) return;
+    setOc(true); setEr(""); setOk("");
+    try { await chamarOfertas("DELETE"); setOk("Oferta encerrada. Os preços voltaram ao normal."); await carregar(); } catch (e) { setEr(msgErro(e)); }
+    setOc(false);
+  };
+  const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const vis = (lista || []).filter((x) => x.ativo && (!q.trim() || norm(x.nome).includes(norm(q))));
+  const nSel = Object.keys(sel).length;
+  return (
+    <div className="of">
+      {ok && <div className="ad__ok" role="status">{ok}</div>}
+      {er && <div className="msg msg--err" role="alert" style={{ marginBottom: 12 }}>{er}</div>}
+      <section className="ad__card of__atual">
+        <h2>Oferta ativa</h2>
+        {!atual ? <Esq n={2} /> : atual.ativa ? <>
+          <p className="of__fim"><Ic d={ICO.relogio} />Termina em <b>{dataHora(atual.fim)}</b></p>
+          <ul className="of__lst">{(atual.itens || []).map((i) => <li key={i.produto}><span>{nomeDe(i.produto)}</span><s>{brl(i.preco_original)}</s><b>{brl(i.preco_oferta)}</b></li>)}</ul>
+          <button className="btn btn--light btn--sm" onClick={encerrar} disabled={oc}>Encerrar oferta agora</button>
+        </> : <p className="of__vazio">Nenhuma oferta ativa. A seção "Ofertas" não aparece na loja enquanto não houver uma.</p>}
+      </section>
+
+      <section className="ad__card">
+        <h2>{atual && atual.ativa ? "Criar nova oferta (substitui a atual)" : "Criar oferta"}</h2>
+        <div className="of__passo"><b>1</b><span>Escolha o desconto e marque as camisas. Você pode ajustar o preço de cada uma.</span></div>
+        <div className="of__bar">
+          <label className="of__pct"><span>Desconto</span><input type="number" min="1" max="90" value={pct} onChange={(e) => setPct(e.target.value)} aria-label="Desconto em porcentagem" /><i>%</i></label>
+          <button className="btn btn--light btn--sm" onClick={aplicarPct} disabled={!nSel}>Aplicar nas marcadas</button>
+          <label className="ad__busca"><Ic d={ICO.busca} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar camisa" aria-label="Buscar camisa" /></label>
+        </div>
+        {!lista ? <Esq n={5} /> : <div className="of__grid">
+          {vis.map((x) => { const on = sel[x.id] != null, img = urlMidia((x.imagens || [])[0]), orig = original(x), v = Number(sel[x.id]);
+            return <div key={x.id} className={"of__it" + (on ? " on" : "")}>
+              <label className="of__ck"><input type="checkbox" checked={on} onChange={() => marcar(x)} aria-label={`Colocar ${x.nome} na oferta`} />{img ? <img src={img} alt="" loading="lazy" /> : null}<span><b>{x.nome}</b><small>Preço normal {brl(orig)}</small></span></label>
+              {on && <label className="of__pr"><span>Oferta (R$)</span><input type="number" min="0" step="0.01" value={sel[x.id]} onChange={(e) => setSel((s) => ({ ...s, [x.id]: e.target.value }))} aria-label={`Preço de oferta de ${x.nome}`} />{v > 0 && v < orig && <em>-{Math.round((1 - v / orig) * 100)}%</em>}</label>}
+            </div>; })}
+        </div>}
+        <div className="of__passo"><b>2</b><span>Quanto tempo a oferta vai durar?</span></div>
+        <div className="opts">{DURACOES.map(([k, l]) => <button key={k} className="chip" aria-pressed={dur === k} onClick={() => setDur(k)}>{l}</button>)}</div>
+        {dur === "outro" && <label className="of__data"><span>Termina em</span><input type="datetime-local" value={data} min={paraLocal(new Date())} onChange={(e) => setData(e.target.value)} /></label>}
+        <p className="of__resumo">{nSel ? `${nSel} camisa${nSel > 1 ? "s" : ""} marcada${nSel > 1 ? "s" : ""}` : "Nenhuma camisa marcada"} · termina em {(() => { const f = fimEscolhido(); return isNaN(f.getTime()) ? "—" : dataHora(f.toISOString()); })()}</p>
+        <p className="of__dica">Durante a oferta, a camisa aparece com o preço antigo riscado e o novo preço. Quando o prazo acaba, os preços voltam sozinhos ao normal.</p>
+        <button className="btn" onClick={publicar} disabled={oc || !nSel}>{oc ? "Salvando…" : "Publicar oferta"}</button>
+      </section>
+    </div>
+  );
+}
+
 const ABAS = [
   ["geral", "Visão geral", "Como a loja está indo nos últimos 30 dias"],
   ["pedidos", "Pedidos", "Confira o Pix, separe e envie"],
   ["produtos", "Camisas e estoque", "Preços, tamanhos e o que aparece na loja"],
   ["cupons", "Cupons", "Descontos que você cria para a loja"],
+  ["ofertas", "Ofertas", "Camisas em oferta, preço de oferta e prazo"],
 ];
 export default function Admin() {
   const [pend, setPend] = useState(() => { try { const x = JSON.parse(sessionStorage.getItem("mj:mfa") || "null"); sessionStorage.removeItem("mj:mfa"); return x && x.token ? x : null; } catch (e) { return null; } }), [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
@@ -382,6 +476,7 @@ export default function Admin() {
           {aba === "pedidos" && <Pedidos falha={falha} />}
           {aba === "produtos" && <Produtos falha={falha} />}
           {aba === "cupons" && <Cupons falha={falha} />}
+          {aba === "ofertas" && <Ofertas falha={falha} />}
         </div>
       </div>
       <nav className="ad__tab" aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>

@@ -40,6 +40,7 @@ async function reqIn(metodo, caminho, corpo, op = {}) {
 // O acesso do painel fica só nesta aba (sessionStorage): o F5 não derruba a sessão e fechar a aba encerra.
 export const setAcessoAdm = (t) => { acessoAdm = t; try { t ? sessionStorage.setItem("mj:ta", t) : sessionStorage.removeItem("mj:ta"); } catch (e) {} };
 export const temAcessoAdm = () => !!acessoAdm;
+export const tokenAdm = () => acessoAdm;
 export async function renovarAdm() {
   try { const r = await req("POST", "/api/auth/renovar?tipo=admin", null, { auth: false }); setAcessoAdm(r.acesso); return true; } catch (e) { setAcessoAdm(null); return false; }
 }

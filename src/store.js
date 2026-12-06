@@ -1,6 +1,7 @@
 // Estado da loja: catálogo (vem da API), sacola e dados locais deste navegador, sessão do cliente.
 import { api, setAcesso, setRenovador } from "./api.js";
 import { aleatorio } from "./ui.js";
+import { OFERTAS_URL, PREVIA } from "./config.js";
 import { useSyncExternalStore } from "react";
 
 const KEY = "mjstore:v4";
@@ -14,7 +15,7 @@ export const adaptar = (p) => ({ ...(p.atributos || {}), id: p.id, n: p.nome, s:
 export const adaptarTime = (t) => ({ ...(t.atributos || {}), id: t.id, n: t.nome });
 
 export const S = {
-  produtos: [], byId: {}, vit: { promo: [], mais: [], br: [] }, times: [], loja: { frete_gratis_minimo: 399, pix_desconto_pct: 10, pix: true },
+  produtos: [], byId: {}, vit: { promo: [], mais: [], br: [] }, times: [], loja: { frete_gratis_minimo: 399, pix_desconto_pct: 10, pix: true }, oferta: { ativa: false },
   catStatus: "carregando", cart: [], consent: null, dispositivo: "", pedidosLocais: [], temSessao: false,
   sessao: { tipo: null, usuario: null, pronta: false }, conta: null, form: { ...FORM0 }, aceito: false, cp: null,
 };
@@ -34,6 +35,15 @@ export async function carregarCatalogo() {
     const [p, v, t, l] = await Promise.all([api.get("/api/produtos", { auth: false }), api.get("/api/vitrines", { auth: false }), api.get("/api/times", { auth: false }), api.get("/api/loja", { auth: false })]);
     S.produtos = p.map(adaptar); S.byId = Object.fromEntries(S.produtos.map((x) => [x.id, x])); S.vit = v; S.times = t.map(adaptarTime); S.loja = l; S.catStatus = "ok";
   } catch (e) { S.catStatus = "erro"; }
+  avisar();
+  carregarOferta();
+}
+// Oferta com prazo (escolhida no painel). Sem oferta ativa, a seção "Ofertas" não aparece.
+export async function carregarOferta() {
+  try {
+    if (PREVIA) { const ids = S.produtos.slice(0, 4).map((x) => x.id); S.oferta = { ativa: true, fim: new Date(Date.now() + 5 * 3600e3 + 90e3).toISOString(), itens: ids.map((id) => ({ produto: id })) }; }
+    else { const r = await fetch(OFERTAS_URL, { cache: "no-store" }); S.oferta = r.ok ? await r.json() : { ativa: false }; }
+  } catch (e) { S.oferta = { ativa: false }; }
   avisar();
 }
 

@@ -61,6 +61,11 @@
   }
 
   function corrigir() {
+    // no painel da loja (/admin) não existe botão do WhatsApp
+    if (location.pathname.indexOf("/admin") === 0) {
+      Array.prototype.forEach.call(document.querySelectorAll(".mj-whatsapp"), function (b) { b.remove(); });
+      return;
+    }
     var botoes = Array.prototype.slice.call(document.querySelectorAll(SELETOR)).filter(function (el) {
       // ignora o link de texto do rodapé; só mexe no botão flutuante
       var pos = getComputedStyle(el).position;
