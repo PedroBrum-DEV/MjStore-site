@@ -10,6 +10,8 @@ const p2 = (n) => String(n).padStart(2, "0");
 export const dataHora = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
 export const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim());
 export const aleatorio = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2, 12));
+// Celular: telas até 700 px (mesmo corte do CSS mobile).
+export const ehMobile = () => typeof matchMedia !== "undefined" && matchMedia("(max-width: 700px)").matches;
 export const reduzido = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const ano = (nome) => { const m = /(19|20)\d\d/.exec(nome || ""); return m ? Number(m[0]) : null; };
 export const decada = (nome) => { const a = ano(nome); return a ? Math.floor(a / 10) * 10 : null; };

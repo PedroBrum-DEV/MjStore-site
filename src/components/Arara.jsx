@@ -5,7 +5,7 @@ import Giro from "./Giro.jsx";
 import { temCostas } from "./Arte.jsx";
 import Reveal from "./Reveal.jsx";
 import { useLoja, add, toast, favoritar, esgotado } from "../store.js";
-import { brl, pctOff } from "../ui.js";
+import { brl, pctOff, ehMobile } from "../ui.js";
 import { voar } from "../fx.js";
 
 export const Cabide = ({ gancho = false }) => gancho ? (
@@ -114,7 +114,7 @@ export default function Arara({ itens, grade = false }) {
   const ir = (d) => { const e = sc.current; if (!e) return; if (d > 0 && ext.fim) e.scrollTo({ left: 0, behavior: "smooth" }); else e.scrollBy({ left: d * e.clientWidth * 0.92, behavior: "smooth" }); };
   useEffect(() => { medir(); }, [itens, cols]);
   useEffect(() => {
-    if (grade || itens.length <= cols || (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+    if (grade || ehMobile() || itens.length <= cols || (typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
     const t = setInterval(() => { if (!pausa.current && !document.hidden && aberto == null) ir(1); }, 5000);
     return () => clearInterval(t);
   }, [grade, itens.length, cols, aberto, ext.fim]);

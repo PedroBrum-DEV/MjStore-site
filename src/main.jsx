@@ -5,7 +5,9 @@ import App from "./App.jsx";
 import { PREVIA } from "./config.js";
 import "./styles.css";
 import "./ajustes.css";
+import "./mobile.css";
+import Erro from "./components/Erro.jsx";
 
 // Na prévia (arquivo único, dentro de uma moldura) a navegação fica em memória; em produção usa URLs normais.
 const Roteador = PREVIA ? MemoryRouter : BrowserRouter;
-createRoot(document.getElementById("root")).render(<React.StrictMode><Roteador><App /></Roteador></React.StrictMode>);
+createRoot(document.getElementById("root")).render(<React.StrictMode><Erro><Roteador><App /></Roteador></Erro></React.StrictMode>);

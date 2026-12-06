@@ -1,0 +1,86 @@
+/* Links que só existem no menu do celular */
+.so-mob{display:none!important}
+
+/* ============ LAYOUT DO CELULAR (até 700 px) — o desktop não muda ============ */
+@media (max-width:700px){
+  /* a página não pode mais ser arrastada para os lados */
+  html{overflow-x:hidden}
+  body{overflow-x:clip;overscroll-behavior-x:none}
+
+  /* --- cabeçalho limpo: menu | logo no centro | busca e sacola --- */
+  .promo{height:30px;font-size:12px}
+  .hd__top{position:relative;height:56px;gap:0}
+  .hd.sc .hd__top{height:56px}
+  .hd .logo{position:absolute;left:50%;transform:translateX(-50%);margin:0;font-size:22px}
+  .hd__ac{margin-left:auto;gap:0}
+  .hd__ac .usr{display:none}
+  .ibtn{width:42px;height:42px}
+  /* faixa de categorias some; as categorias ficam dentro do menu (hambúrguer) */
+  .nav{display:none}
+  .nav.menu-on{display:flex;flex-direction:column;height:auto;overflow:visible;gap:0;padding:4px 0 12px;border-top:1px solid var(--line);border-bottom:0}
+  .nav.menu-on a{padding:15px 2px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600;color:var(--ink)}
+  .nav.menu-on a:last-child{border-bottom:0}
+  .nav.menu-on .so-mob{display:flex!important;color:var(--ink2)}
+  .nav.menu-on .ul{display:none}
+
+  /* --- banner do topo: sem setas, passa sozinho --- */
+  .hero__nav{display:none}
+  .hero__banner{aspect-ratio:16/10}
+  .hero__dots{bottom:10px}
+
+  /* faixa de vantagens ocupava muito espaço: some no celular (o essencial já está na barra preta do topo) */
+  .ben{display:none}
+
+  /* --- seções mais enxutas --- */
+  .sec{padding-block:30px}
+  .sec__h{margin-bottom:16px;gap:10px;align-items:center;flex-wrap:nowrap}
+  .sec__h h2,.sec__t{font-size:22px!important;line-height:1.2}
+  .sec__h a{font-size:12px;white-space:nowrap}
+  .sec__t{margin-bottom:16px}
+
+  /* "Ofertas do dia": cronômetro compacto ao lado do título */
+  .sec__h .placar{gap:4px;justify-items:end}
+  .placar__t{display:none}
+  .placar__n{min-width:0}
+  .placar__n b{font-size:18px!important}
+  .placar__n i{display:none}
+  .placar__d{padding:6px 10px}
+
+  /* --- "Hora de vestir a camisa": rolagem livre com o dedo, sem passar sozinho --- */
+  .manto{padding-bottom:0}
+  .manto__l{scroll-snap-type:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:4px 0}
+  .manto__t{width:max-content!important;gap:14px}
+  .manto__i{flex:0 0 92px!important;width:92px;padding-right:0!important;gap:8px}
+  .manto__c{width:84px!important;height:84px!important;aspect-ratio:1/1}
+  .manto__n{font-size:13px;text-align:center;line-height:1.25}
+  .manto__d{display:none}
+
+  /* --- arara: rolagem livre com o dedo, sem setas e sem passar sozinha --- */
+  .arara--c{padding-bottom:0}
+  .arara__seta{display:none!important}
+  .arara__sc{scroll-snap-type:none;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+  .arara__trilho{width:calc(var(--t,1) * 58%)!important}
+  .arara--c ul{padding-right:12px}
+  .peca__n{font-size:13px}
+  .peca__p b{font-size:15px}
+  .peca__pix{font-size:12px}
+
+  /* --- blocos de destaque mais compactos --- */
+  .band__art{display:none}
+  .band__t{padding:26px 22px}
+  .band h2{font-size:24px}
+  .band p{margin:10px 0 18px;font-size:14px}
+  .news{padding:24px 22px;gap:16px}
+  .news h2{font-size:22px}
+  .news p{font-size:14px;margin-top:6px!important}
+  .news input{height:48px}
+
+  /* --- rodapé --- */
+  .ft{margin-top:40px;padding:36px 0 24px}
+  .ft__g{gap:26px}
+  .ft__g>div:nth-child(4){display:none}
+  .ft__end{font-size:12px}
+
+  /* sacola: sem "Mais vendidas" no celular */
+  .cart__sug{display:none}
+}

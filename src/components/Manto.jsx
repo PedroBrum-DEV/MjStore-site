@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useLoja } from "../store.js";
-import { reduzido } from "../ui.js";
+import { reduzido, ehMobile } from "../ui.js";
 import Arte from "./Arte.jsx";
 
 // "Hora de vestir a camisa": carrossel dos grandes times do Brasil (4 de SP, 4 do RJ, Grêmio e Internacional), rolagem nativa com encaixe.
@@ -22,7 +22,7 @@ export default function Manto() {
   const ir = (k) => { const e = ref.current; if (!e) return; const alvo = (k + paginas) % paginas; e.scrollTo({ left: Math.min(alvo * passo(), e.scrollWidth - e.clientWidth), behavior: "smooth" }); };
   useEffect(() => { medir(); }, [itens.length, n]);
   // passa sozinho a cada 4,5 s; pausa com mouse/foco em cima e com a aba em segundo plano
-  useEffect(() => { if (reduzido() || paginas < 2) return; const t = setInterval(() => { if (!parado.current && !document.hidden) ir(pgRef.current + 1); }, 4500); return () => clearInterval(t); }, [itens.length, n, paginas]);
+  useEffect(() => { if (reduzido() || ehMobile() || paginas < 2) return; const t = setInterval(() => { if (!parado.current && !document.hidden) ir(pgRef.current + 1); }, 4500); return () => clearInterval(t); }, [itens.length, n, paginas]);
   const pgRef = useRef(0); pgRef.current = pg;
   if (!itens.length) return null;
   return (

@@ -62,6 +62,8 @@ export default function Header() {
         <nav className={"nav" + (menu ? " menu-on" : "")} aria-label="Categorias">
           {NAV.map(([to, l, cls]) => { const on = cur === to || (to === "/camisas" && cur === "/camisas"); return (
             <Link key={to} to={to} className={(cls || "") + (on ? " on" : "")}>{l}{on && <motion.span layoutId="nav-ul" className="ul" transition={{ duration: .2, ease: "easeOut" }} />}</Link>); })}
+          <Link to="/conta" className="so-mob">Minha conta</Link>
+          <Link to="/favoritos" className="so-mob">Favoritos</Link>
         </nav>
       </div>
     </header>
