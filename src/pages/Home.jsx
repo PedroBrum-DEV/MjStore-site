@@ -10,12 +10,14 @@ import Manto from "../components/Manto.jsx";
 import Countdown from "../components/Countdown.jsx";
 import Shirt from "../Shirt.jsx";
 import { ano, pctOff, brl, reduzido } from "../ui.js";
-import { toast } from "../store.js";
+import { toast, carregarCatalogo } from "../store.js";
+import { WHATS_NUM } from "../config.js";
 
 // Banners fixos que entram no carrossel antes das camisas (imagem em public/).
 const BANNERS = [
   { id: "natal", img: "/banner-natal.webp", alt: "Natal é na MJStore. Garanta seu manto já!", link: "/camisas", pos: "30% 50%" },
   { id: "palmeiras", img: "/banner-palmeiras.webp", alt: "A camisa do tetra. Apenas aqui na MjStore.", link: "/camisas?k=palmeiras", pos: "50% 35%" },
+  { id: "grupo", img: "/banner-grupo.webp", alt: "Grupo de cupons e novidades da MjStore no WhatsApp. Clique e faça parte.", href: `https://wa.me/${WHATS_NUM}?text=${encodeURIComponent("Quero entrar no grupo de cupons e novidades da MjStore!")}` },
 ];
 
 function Hero({ lista: camisas }) {
@@ -43,8 +45,10 @@ function Hero({ lista: camisas }) {
   if (p.banner) return (
     <section className="hero hero--banner" onMouseEnter={() => (pausa.current = true)} onMouseLeave={() => (pausa.current = false)} aria-roledescription="carrossel">
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={p.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .18, ease: "easeOut" }}>
-          <Link className="hero__banner" to={p.link}><img className="hero__banner-fundo" src={p.img} alt="" aria-hidden="true" /><img className="hero__banner-img" src={p.img} alt={p.alt} /></Link>
+        <motion.div key={p.id} initial={{ opacity: 0, x: 60 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -60 }} transition={{ duration: .45, ease: [.23, 1, .32, 1] }}>
+          {p.href
+            ? <a className="hero__banner" href={p.href} target="_blank" rel="noopener noreferrer"><img className="hero__banner-fundo" src={p.img} alt="" aria-hidden="true" /><img className="hero__banner-img" src={p.img} alt={p.alt} /></a>
+            : <Link className="hero__banner" to={p.link}><img className="hero__banner-fundo" src={p.img} alt="" aria-hidden="true" /><img className="hero__banner-img" src={p.img} alt={p.alt} /></Link>}
         </motion.div>
       </AnimatePresence>
       {navs}
@@ -88,16 +92,18 @@ export default function Home() {
   const destaque = (promo.length ? promo : tudo).filter((p) => p.disponivel).slice(0, 4);
   const [email, setEmail] = useState("");
   const pronto = S.catStatus === "ok";
+  // Ofertas: só aparecem quando há uma oferta ativa criada no painel (camisas e prazo escolhidos lá).
+  const oferta = pronto && S.oferta && S.oferta.ativa ? (S.oferta.itens || []).map((x) => S.byId[x.produto]).filter((p) => p && p.disponivel !== false) : [];
   return (
     <>
       <Hero lista={[]} />
       <div className="ben"><div className="wrap ben__in">{BEN.map(([ic, t, s]) => <div key={t} className="ben__i"><svg viewBox="0 0 24 24">{Ico[ic]}</svg><div><b>{t}</b><span>{s}</span></div></div>)}</div></div>
       <Reveal><Manto /></Reveal>
 
-      <section className="sec"><div className="wrap">
-        <Reveal className="sec__h sec__h--cd"><div><h2>Ofertas do dia</h2></div><Countdown /></Reveal>
-        {pronto ? <Arara itens={(promo.length ? promo : tudo).slice(0, 4)} /> : <Esqueleto n={4} />}
-      </div></section>
+      {oferta.length > 0 && <section className="sec"><div className="wrap">
+        <Reveal className="sec__h sec__h--cd"><div><h2>Ofertas</h2></div><Countdown fim={S.oferta.fim} onFim={carregarCatalogo} /></Reveal>
+        <Arara itens={oferta} />
+      </div></section>}
 
       <section className="sec" style={{ paddingTop: 0 }}><div className="wrap">
         <Reveal className="sec__h"><h2>Mais vendidas</h2><Link to="/camisas">Ver todas</Link></Reveal>
