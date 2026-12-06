@@ -9,4 +9,5 @@ export const regiao = (p) => {
   if (EUR.includes(p.k)) return "eur";
   return p.f === "clu" ? "eur" : "";
 };
-export const nomeTime = (p) => p.n.replace(/\s*(19|20)\d\d.*$/, "").trim() || p.n;
+// Nome do time sem ano/temporada e sem o número do uniforme: "Real Betis I 26/27" -> "Real Betis".
+export const nomeTime = (p) => p.n.replace(/\s*((19|20)\d\d|\d\d\/\d\d).*$/, "").replace(/\s+(I{1,3}|IV|V)$/, "").trim() || p.n;
