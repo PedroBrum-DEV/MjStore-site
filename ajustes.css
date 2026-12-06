@@ -109,3 +109,5 @@
 /* a janela da camisa fica dentro da arara: impede que as regras da arara (ul em linha) desmontem a lista do provador */
 .arara .prov .prov__lst{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:auto!important}
 .arara .prov .prov__lst li{flex:none!important;width:auto!important;min-width:0}
+/* cabeçalho não muda de altura ao rolar (a mudança de altura fazia a página tremer perto do topo) */
+@media(min-width:701px){.hd.sc .hd__top{height:76px}}
