@@ -50,11 +50,18 @@ export function Pedido() {
           <div><h2>Pague {brl(p.total)} com Pix</h2><p>Abra o app do seu banco e escolha pagar com QR Code ou Pix copia e cola.</p>
             {p.expira_em && <Relogio ate={p.expira_em} />}
             <div className="code">{copia}</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-              <button className="btn btn--sm btn--gold" onClick={copiar}>{copiado ? "Código copiado ✓" : "Copiar código Pix"}</button>
-              <button className="btn btn--sm btn--light" onClick={paguei} disabled={p.pix_informado}>{p.pix_informado ? "Aviso enviado" : "Já paguei"}</button>
-              <a className="btn btn--sm btn--light" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(`Olá! Paguei o pedido ${p.id} por Pix (${brl(p.total)}). Segue o comprovante:`)}`}>Enviar comprovante</a></div>
-            <p style={{ fontSize: 13, marginTop: 12 }}>A loja confere o Pix e confirma o pedido. Esta página atualiza sozinha.</p></div>
+            <button className="btn btn--sm btn--gold" onClick={copiar}>{copiado ? "Código copiado ✓" : "Copiar código Pix"}</button>
+            <div className="comp" role="alert">
+              <b className="comp__t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.01" /></svg>Importante: envie o comprovante</b>
+              <p>Depois de pagar, envie o <b>comprovante do Pix no nosso WhatsApp</b>, informando o número do pedido <b>{p.id}</b>.</p>
+              <p className="comp__f"><b>Sem o comprovante no WhatsApp, o pedido não será computado e será cancelado automaticamente{p.expira_em ? <> em <b>{dataHora(p.expira_em)}</b></> : null}.</b></p>
+              <a className="comp__btn" target="_blank" rel="noopener noreferrer" onClick={() => { if (!p.pix_informado) paguei(); }} href={`https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(`Olá! Paguei o pedido ${p.id} por Pix (${brl(p.total)}). Segue o comprovante:`)}`}>
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 15.99c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75a13 13 0 0 0 6.36 1.62c7.17 0 13-5.82 13-12.99A12.9 12.9 0 0 0 16.04 3Zm5.93 15.59c-.33-.16-1.93-.95-2.23-1.06-.3-.11-.52-.16-.73.17-.22.32-.84 1.05-1.03 1.27-.19.21-.38.24-.7.08-.33-.16-1.38-.51-2.62-1.62a9.84 9.84 0 0 1-1.82-2.26c-.19-.32-.02-.5.14-.66.15-.15.33-.38.49-.57.16-.19.21-.32.32-.54.11-.21.06-.4-.03-.57-.08-.16-.73-1.76-1-2.41-.26-.63-.53-.55-.73-.56h-.62c-.22 0-.57.08-.87.4-.3.33-1.14 1.12-1.14 2.72s1.17 3.15 1.33 3.37c.16.21 2.3 3.5 5.56 4.91 2.72 1.17 3.27.94 3.86.88.63-.09 1.93-.79 2.2-1.55.27-.76.27-1.42.19-1.55-.08-.14-.3-.22-.62-.38Z" /></svg>
+                <span>Envie o comprovante no privado<small>para que possamos fazer o envio</small></span>
+              </a>
+              {p.pix_informado && <p className="comp__ok">✓ Você já abriu o WhatsApp para enviar. Se ainda não mandou o comprovante, toque no botão de novo.</p>}
+            </div>
+            <p style={{ fontSize: 13, marginTop: 12 }}>Assim que a loja confere o comprovante, o pedido é confirmado. Esta página atualiza sozinha.</p></div>
         </motion.div>)}
       {info && <div className={"msg " + (info.ok ? "msg--ok" : "msg--err")} role="status">{info.m}</div>}
       {!canc && <ol className="steps"><motion.div className="steps__fill" initial={{ height: 0 }} animate={{ height: `${Math.max(0, idx) * (100 / (STATUS.length - 1)) * .86}%` }} transition={{ duration: 1, ease: [.2, .8, .2, 1] }} />

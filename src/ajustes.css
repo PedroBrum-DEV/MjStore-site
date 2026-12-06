@@ -82,3 +82,16 @@
 .foco__info{width:100%}
 .prov__in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prov__in input{width:100%}
 @media(max-width:700px){.foco__c{padding-bottom:84px}}
+/* aviso de comprovante do Pix */
+.comp{margin-top:16px;padding:16px;border:2px solid #d97706;border-radius:10px;background:#fff8eb;color:#3a2a0a}
+.comp p{margin:8px 0 0;font-size:14px;line-height:1.45}
+.comp__t{display:flex;align-items:center;gap:8px;font-size:15px;color:#9a4d00}
+.comp__t svg{width:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.comp__f{color:#b42318}
+.comp__btn{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;padding:12px 16px;border-radius:10px;background:#25d366;color:#fff!important;text-decoration:none;box-shadow:0 8px 18px -10px rgba(0,0,0,.45);transition:transform .15s,filter .2s}
+.comp__btn:hover{filter:brightness(.95)}.comp__btn:active{transform:scale(.98)}
+.comp__btn svg{width:30px;height:30px;flex:none}
+.comp__btn span{display:grid;font:800 15px/1.2 var(--b);text-align:left}.comp__btn small{font:600 12.5px var(--b);opacity:.95}
+.comp__ok{color:#1f7a3d;font-weight:600}
+.comp--mini{margin-top:12px;padding:12px 14px}
+.pixbox .comp p,.comp p{color:#3a2a0a!important}.pixbox .comp .comp__f,.comp .comp__f{color:#b42318!important}.pixbox .comp .comp__ok{color:#1f7a3d!important}
