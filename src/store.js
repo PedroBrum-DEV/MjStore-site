@@ -1,3 +1,4 @@
+import { interesse } from "./engaja.js";
 // Estado da loja: catálogo (vem da API), sacola e dados locais deste navegador, sessão do cliente.
 import { api, setAcesso, setRenovador } from "./api.js";
 import { aleatorio } from "./ui.js";
@@ -119,6 +120,7 @@ export const abrirSacola = () => { S.drawer = true; avisar(); };
 export const fecharSacola = () => { S.drawer = false; avisar(); };
 export function favoritar(id) {
   const k = "mjstore:fav"; let l = []; try { l = JSON.parse(localStorage.getItem(k) || "[]"); } catch (e) {}
+  if (!l.includes(id)) interesse(id, "f");
   l = l.includes(id) ? l.filter((x) => x !== id) : [...l, id]; try { localStorage.setItem(k, JSON.stringify(l)); } catch (e) {} S.favs = l; avisar();
 }
 try { S.favs = JSON.parse(localStorage.getItem("mjstore:fav") || "[]"); } catch (e) { S.favs = []; }

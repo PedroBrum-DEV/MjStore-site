@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLoja, linhas, subtotal, rm, limparSacola, aplicarCupom, lembrarPedido, evento, carregarConta, S as ESTADO } from "../store.js";
 import { api } from "../api.js";
+import { salvarCarrinho } from "../engaja.js";
 import Arte from "../components/Arte.jsx";
 import { brl, soDigitos, cepValido, fmtCep, fmtTel, telDigitos, emailOk, aleatorio } from "../ui.js";
 
@@ -34,6 +35,8 @@ export default function Checkout() {
   }, [sel, JSON.stringify(itens), cupomCode]);
 
   useEffect(() => { if (cepValido(f.cep) && f.rua && !f.numero && document.activeElement && document.activeElement.id === "cep") { const n = document.getElementById("numero"); n && n.focus(); } }, [f.rua]);   // Occam: o endereço veio do CEP, o próximo passo é só o número
+  // Lembrete de sacola: com o e-mail válido, a sacola fica salva; se o pedido não sair em 2 horas, mandamos um lembrete com 5% off.
+  useEffect(() => { if (!emailOk(f.email) || !ls.length) return; const t = setTimeout(() => salvarCarrinho(f.email.trim().toLowerCase(), f.nome.trim(), ls.map((l) => ({ nome: (S.byId[l.id] || {}).n || "Camisa", tamanho: l.size, qtd: l.q }))), 1200); return () => clearTimeout(t); }, [f.email, f.nome, JSON.stringify(itens)]);
   if (!ls.length) return <div className="wrap page empty"><h2>Sua sacola está vazia</h2><p>Escolha uma camisa para começar.</p><Link className="btn btn--gold" to="/camisas">Ver camisas</Link></div>;
   const ok1 = f.nome.trim().length >= 3 && emailOk(f.email) && telDigitos(f.tel).length >= 10, ok2 = cepValido(f.cep) && !!f.rua.trim() && !!f.numero.trim() && !!f.bairro.trim() && !!f.cidade.trim() && f.uf.trim().length === 2 && !!sel, ok3 = aceito, feitas = [ok1, ok2, ok3].filter(Boolean).length;
   const problema = () => {
@@ -73,7 +76,7 @@ export default function Checkout() {
         <div>
           <div className="panel"><h2><i className={ok1 ? "ok" : ""}>{ok1 ? "✓" : "1"}</i>Seus dados</h2>
             <Campo id="nome" rotulo="Nome completo" v={f.nome} set={set} autoComplete="name" />
-            <div className="g2"><Campo id="email" onBlur={() => setTocou((o) => ({ ...o, email: true }))} erro={tocou.email && f.email && !emailOk(f.email) ? "Confira o e-mail: falta o @ ou o final, como .com." : ""} rotulo="E-mail" v={f.email} set={set} type="email" autoComplete="email" inputMode="email" /><Campo id="tel" onBlur={() => setTocou((o) => ({ ...o, tel: true }))} erro={tocou.tel && f.tel && (telDigitos(f.tel).length < 10) ? "Informe o telefone com DDD." : ""} rotulo="Telefone / WhatsApp" v={f.tel} set={set} autoComplete="tel" inputMode="tel" /></div></div>
+            <div className="g2"><Campo id="email" onBlur={() => setTocou((o) => ({ ...o, email: true }))} erro={tocou.email && f.email && !emailOk(f.email) ? "Confira o e-mail: falta o @ ou o final, como .com." : ""} rotulo="E-mail" v={f.email} set={set} type="email" autoComplete="email" inputMode="email" /><Campo id="tel" onBlur={() => setTocou((o) => ({ ...o, tel: true }))} erro={tocou.tel && f.tel && (telDigitos(f.tel).length < 10) ? "Informe o telefone com DDD." : ""} rotulo="Telefone / WhatsApp" v={f.tel} set={set} autoComplete="tel" inputMode="tel" /></div><p className="ck__lemb">Se você não terminar agora, podemos mandar um lembrete da sua sacola para este e-mail (só uma vez).</p></div>
           <div className="panel"><h2><i className={ok2 ? "ok" : ""}>{ok2 ? "✓" : "2"}</i>Entrega</h2>
             <div className="g2"><Campo id="cep" onBlur={() => setTocou((o) => ({ ...o, cep: true }))} erro={tocou.cep && f.cep && !cepValido(f.cep) ? "O CEP tem 8 números." : ""} rotulo="CEP" v={f.cep} set={set} autoComplete="postal-code" inputMode="numeric" maxLength={9} /><span /></div>
             <Campo id="rua" rotulo="Rua" v={f.rua} set={set} autoComplete="address-line1" />

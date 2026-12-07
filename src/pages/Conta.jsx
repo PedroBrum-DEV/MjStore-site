@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useLoja, entrarCliente, registrar, sair, carregarConta, toast } from "../store.js";
 import { api, apiAdm, setAcessoAdm } from "../api.js";
 import { carregando } from "../components/Carregando.jsx";
+import { Fidelidade } from "../components/Diferenciais.jsx";
 import { emailOk, soDigitos, fmtTel, fmtCep } from "../ui.js";
 
 const Campo = ({ rotulo, v, set, ...r }) => r.type === "password" ? <CampoSenha rotulo={rotulo} v={v} set={set} {...r} /> : <label className="field"><span>{rotulo}</span><input value={v} onChange={(e) => set(e.target.value)} {...r} /></label>;
@@ -62,7 +63,7 @@ function Painel() {
   const [e, setE] = useState({ cep: "", rua: "", num: "", comp: "", bairro: "", cidade: "", uf: "" }), [sa, setSa] = useState(""), [sn, setSn] = useState(""), [sm, setSm] = useState(null), [lm, setLm] = useState(null), [fx, setFx] = useState(false), [xs, setXs] = useState("");
   useEffect(() => { setNome(c.nome || ""); setTel(fmtTel(c.telefone || "")); }, [S.conta]);
   const ends = c.enderecos || [], [sec, setSec] = useState("geral");
-  const SEC = [["geral", "Visão geral"], ["dados", "Dados pessoais"], ["ends", "Endereços"], ["seg", "Senha e segurança"], ["priv", "Privacidade"]];
+  const SEC = [["geral", "Visão geral"], ["fid", "Pontos e indicação"], ["dados", "Dados pessoais"], ["ends", "Endereços"], ["seg", "Senha e segurança"], ["priv", "Privacidade"]];
   const cepChange = async (x) => { const f = fmtCep(x); setE((o) => ({ ...o, cep: f })); const d = soDigitos(f); if (d.length === 8) { try { const r = await api.get(`/api/cep/${d}`, { auth: false }); setE((o) => ({ ...o, rua: r.rua || o.rua, bairro: r.bairro || o.bairro, cidade: r.cidade || o.cidade, uf: r.uf || o.uf })); } catch (er) {} } };
   const k = (n) => (x) => setE((o) => ({ ...o, [n]: n === "uf" ? x.toUpperCase().slice(0, 2) : x }));
   return (
@@ -75,12 +76,14 @@ function Painel() {
       <div className="acc__c">
         <h1 className="acc__t">{SEC.find((x) => x[0] === sec)[1]}</h1>
         {sec === "geral" && <div className="acc__g">
+          <button className="acc__k acc__k--fid" onClick={() => setSec("fid")}><span>Pontos MjStore</span><b>Ver saldo</b><small>Troque pontos por desconto e indique amigos</small></button>
           <Link to="/pedidos" className="acc__k"><span>Meus pedidos</span><b>{(S.pedidosLocais || []).length}</b><small>Acompanhe status e rastreio</small></Link>
           <Link to="/camisas" className="acc__k"><span>Favoritas</span><b>{(S.favs || []).length}</b><small>Camisas que você salvou</small></Link>
           <button className="acc__k" onClick={() => setSec("ends")}><span>Endereços</span><b>{ends.length}</b><small>Para receber mais rápido</small></button>
           <button className="acc__k" onClick={() => setSec("dados")}><span>Dados pessoais</span><b>{c.nome ? "Completo" : "Falta o nome"}</b><small>Nome e telefone de contato</small></button>
         </div>}
         
+        {sec === "fid" && <Fidelidade />}
         {sec === "dados" && (<div className="panel"><h2>Dados</h2><Campo rotulo="Nome completo" v={nome} set={setNome} /><Campo rotulo="Telefone / WhatsApp" v={tel} set={(x) => setTel(fmtTel(x))} inputMode="tel" /><Msg m={pm} />
         <button className="btn btn--sm" onClick={async () => { if (nome.trim().length < 3 || soDigitos(tel).length < 10) return setPm({ t: "Informe o nome completo e o telefone com DDD." }); try { await api.put("/api/conta", { nome: nome.trim(), tel: soDigitos(tel) }); await carregarConta(); setPm({ ok: true, t: "Dados salvos." }); } catch (er) { setPm({ t: er.message }); } }}>Salvar dados</button></div>)}
         {sec === "ends" && (<div className="panel"><h2>Endereços</h2>

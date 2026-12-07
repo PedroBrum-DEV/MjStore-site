@@ -80,6 +80,7 @@ const ICO = {
   vendas: ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
   avaliacoes: ["m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z"],
   etiqueta: ["M3 7h18v13H3zM7 3h10v4H7zM7 12h6M7 16h10"],
+  ferramentas: ["M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.400-.6-.6-2.4 2.600-2.6Z"],
   ofertas: ["M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z", "M7.5 7.5h.01"],
 };
 const Esq = ({ n = 4 }) => <div className="ad__skw" aria-busy="true" aria-label="Carregando">{Array.from({ length: n }, (_, i) => <div key={i} className="ad__sk" style={{ width: `${92 - i * 11}%` }} />)}</div>;
@@ -491,7 +492,7 @@ function linkWhats(d) {
 
 /* ───────── vendas (relatório) ───────── */
 async function chamarExtras(rota, opts = {}) {
-  if (PREVIA) return rota.startsWith("/admin/relatorio") ? relatorioExemplo() : { avaliacoes: [] };
+  if (PREVIA) { const r = rota.split("?")[0]; return r === "/admin/relatorio" ? relatorioExemplo() : r === "/admin/config" ? { email_dono: "" } : r === "/admin/jogos" ? { jogos: [] } : r === "/admin/historias" ? { historias: [] } : { avaliacoes: [], ok: true }; }
   const ir = () => fetch(EXTRAS_URL + rota, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (tokenAdm() || ""), ...(opts.headers || {}) } });
   let r = await ir();
   if (r.status === 401 && (await renovarAdm())) r = await ir();
@@ -563,6 +564,87 @@ function AvaliacoesAdm({ falha }) {
   );
 }
 
+/* ───────── ferramentas: e-mail do dono, planilha, jogos e história das camisas ───────── */
+function Ferramentas({ falha }) {
+  const [prods, setProds] = useState([]);
+  useEffect(() => { apiAdm.get("/api/admin/produtos").then((l) => setProds(l || [])).catch((e) => falha(e)); }, []);
+  return <div className="ad__stack"><div className="adm__2c"><EmailDono falha={falha} /><Exportar /></div><JogosAdm prods={prods} falha={falha} /><HistoriasAdm prods={prods} falha={falha} /></div>;
+}
+function EmailDono({ falha }) {
+  const [v, setV] = useState(""), [salvo, setSalvo] = useState(null), [m, setM] = useState(null);
+  useEffect(() => { chamarExtras("/admin/config").then((j) => { setV(j.email_dono || ""); setSalvo(j.email_dono || ""); }).catch((e) => falha(e)); }, []);
+  const salvar = async () => { setM(null); try { const j = await chamarExtras("/admin/config", { method: "POST", body: JSON.stringify({ email_dono: v.trim() }) }); setSalvo(j.email_dono || ""); setM({ ok: true, t: j.email_dono ? "Salvo. Os avisos vão para este e-mail." : "Avisos desligados." }); } catch (e) { setM({ t: msgErro(e) }); } };
+  return (
+    <section className="ad__card"><h2>Avisos por e-mail</h2>
+      <p className="of__dica">Toda segunda às 8h chega o resumo da semana (vendas, camisas mais vendidas e estoque baixo). Quando um tamanho fica com 1 peça ou acaba, chega um alerta na hora.</p>
+      <label className="field" style={{ marginTop: 12 }}><span>E-mail que recebe os avisos</span><input type="email" value={v} onChange={(e) => setV(e.target.value)} placeholder="voce@email.com" disabled={salvo === null} /></label>
+      {m && <div className={"msg " + (m.ok ? "msg--ok" : "msg--err")} role="status">{m.t}</div>}
+      <button className="btn btn--sm" onClick={salvar} disabled={salvo === null || v.trim() === salvo}>Salvar</button>
+    </section>
+  );
+}
+function Exportar() {
+  const [mes, setMes] = useState(() => new Date().toISOString().slice(0, 7)), [busy, setBusy] = useState(false), [er, setEr] = useState("");
+  const baixar = async () => { setBusy(true); setEr("");
+    try {
+      let blob;
+      if (PREVIA) blob = new Blob(["\ufeffPedido;Data;Status;Cliente;Total\r\nMJ-1001;01/12/2026;pago;Exemplo;249,90"], { type: "text/csv" });
+      else { const ir = () => fetch(`${EXTRAS_URL}/admin/exportar?mes=${mes}`, { headers: { Authorization: "Bearer " + (tokenAdm() || "") } }); let r = await ir(); if (r.status === 401 && (await renovarAdm())) r = await ir(); if (!r.ok) throw new Error("Não foi possível gerar a planilha."); blob = await r.blob(); }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `pedidos-${mes}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { setEr(msgErro(e)); } setBusy(false); };
+  return (
+    <section className="ad__card"><h2>Planilha de pedidos</h2>
+      <p className="of__dica">Baixa todos os pedidos do mês (cliente, itens, valores, frete, status e rastreio). Abre direto no Excel ou no Google Planilhas.</p>
+      <label className="field" style={{ marginTop: 12 }}><span>Mês</span><input type="month" value={mes} max={new Date().toISOString().slice(0, 7)} onChange={(e) => setMes(e.target.value)} /></label>
+      {er && <div className="msg msg--err" role="alert">{er}</div>}
+      <button className="btn btn--sm" onClick={baixar} disabled={busy || !mes}>{busy ? "Gerando…" : "Baixar planilha"}</button>
+    </section>
+  );
+}
+const nomeT = (n) => String(n || "").replace(/\s*((19|20)\d\d|\d\d\/\d\d).*$/, "").replace(/\s+(I{1,3}|IV|V)$/, "").trim() || n;
+function JogosAdm({ prods, falha }) {
+  const [l, setL] = useState(null), [f, setF] = useState({ time: "", adversario: "", quando: "", competicao: "", local: "" }), [m, setM] = useState(null);
+  const times = useMemo(() => { const o = {}; prods.forEach((p) => { const k = p.atributos && p.atributos.k; if (k && !o[k]) o[k] = nomeT(p.nome); }); return Object.entries(o).sort((a, b) => a[1].localeCompare(b[1])); }, [prods]);
+  const nomeK = Object.fromEntries(times);
+  useEffect(() => { chamarExtras("/admin/jogos").then((j) => setL(j.jogos || [])).catch((e) => { setL([]); falha(e); }); }, []);
+  const s = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.value }));
+  const add = async (e) => { e.preventDefault(); setM(null); if (!f.time || !f.adversario.trim() || !f.quando) return setM({ t: "Escolha o time, o adversário e a data." });
+    try { const j = await chamarExtras("/admin/jogos", { method: "POST", body: JSON.stringify({ ...f, quando: new Date(f.quando).toISOString() }) }); setL(j.jogos || []); setF((o) => ({ ...o, adversario: "", quando: "" })); setM({ ok: true, t: "Jogo adicionado." }); } catch (x) { setM({ t: msgErro(x) }); } };
+  const del = async (id) => { try { const j = await chamarExtras(`/admin/jogos?id=${id}`, { method: "DELETE" }); setL(j.jogos || []); } catch (x) { setM({ t: msgErro(x) }); } };
+  return (
+    <section className="ad__card"><h2>Calendário de jogos</h2>
+      <p className="of__dica">Os próximos jogos aparecem na página do time, chamando o torcedor para comprar antes do jogo. Jogos passados somem sozinhos.</p>
+      <form className="jg__f" onSubmit={add}>
+        <label className="field"><span>Time</span><select value={f.time} onChange={s("time")}><option value="">Escolha</option>{times.map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></label>
+        <label className="field"><span>Adversário</span><input value={f.adversario} onChange={s("adversario")} maxLength={60} /></label>
+        <label className="field"><span>Data e hora</span><input type="datetime-local" value={f.quando} onChange={s("quando")} /></label>
+        <label className="field"><span>Competição</span><input value={f.competicao} onChange={s("competicao")} maxLength={60} placeholder="Brasileirão" /></label>
+        <label className="field"><span>Local</span><input value={f.local} onChange={s("local")} maxLength={60} placeholder="Maracanã" /></label>
+        <button className="btn btn--sm">Adicionar jogo</button>
+      </form>
+      {m && <div className={"msg " + (m.ok ? "msg--ok" : "msg--err")} role="status">{m.t}</div>}
+      {!l ? <Esq n={2} /> : !l.length ? <p className="of__vazio">Nenhum jogo cadastrado.</p> :
+        <ul className="jg__l">{l.map((j) => <li key={j.id}><span><b>{nomeK[j.time_k] || j.time_k} × {j.adversario}</b><small>{dataHora(j.quando)}{j.competicao ? " · " + j.competicao : ""}{j.local ? " · " + j.local : ""}</small></span><button className="line__x" onClick={() => del(j.id)}>Remover</button></li>)}</ul>}
+    </section>
+  );
+}
+function HistoriasAdm({ prods, falha }) {
+  const [h, setH] = useState({}), [sel, setSel] = useState(""), [txt, setTxt] = useState(""), [m, setM] = useState(null);
+  useEffect(() => { chamarExtras("/admin/historias").then((j) => setH(Object.fromEntries((j.historias || []).map((x) => [x.produto, x.texto])))).catch((e) => falha(e)); }, []);
+  const escolher = (id) => { setSel(id); setTxt(h[id] || ""); setM(null); };
+  const salvar = async () => { try { await chamarExtras("/admin/historia", { method: "POST", body: JSON.stringify({ produto: Number(sel), texto: txt }) }); setH((o) => { const n = { ...o }; if (txt.trim()) n[sel] = txt.trim(); else delete n[sel]; return n; }); setM({ ok: true, t: txt.trim() ? "História salva. Já aparece na página da camisa." : "História removida." }); } catch (e) { setM({ t: msgErro(e) }); } };
+  const ord = [...prods].sort((a, b) => a.nome.localeCompare(b.nome));
+  return (
+    <section className="ad__card"><h2>História da camisa</h2>
+      <p className="of__dica">Um texto curto sobre a camisa (lançamento, detalhes do design, jogos marcantes). Aparece na página da camisa e ajuda a vender. {Object.keys(h).length} de {prods.length} camisas já têm história.</p>
+      <label className="field" style={{ marginTop: 12 }}><span>Camisa</span><select value={sel} onChange={(e) => escolher(e.target.value)}><option value="">Escolha a camisa</option>{ord.map((p) => <option key={p.id} value={p.id}>{h[p.id] ? "✓ " : ""}{p.nome}</option>)}</select></label>
+      {sel && <><label className="field"><span>Texto ({txt.length}/1500)</span><textarea rows={6} value={txt} maxLength={1500} onChange={(e) => setTxt(e.target.value)} placeholder="Ex.: A camisa 1 de 26/27 resgata o verde clássico dos anos 90, com detalhes dourados na gola..." /></label>
+        {m && <div className={"msg " + (m.ok ? "msg--ok" : "msg--err")} role="status">{m.t}</div>}
+        <button className="btn btn--sm" onClick={salvar} disabled={(h[sel] || "") === txt.trim()}>Salvar história</button></>}
+    </section>
+  );
+}
+
 const ABAS = [
   ["geral", "Visão geral", "Como a loja está indo nos últimos 30 dias"],
   ["pedidos", "Pedidos", "Confira o Pix, separe e envie"],
@@ -571,6 +653,7 @@ const ABAS = [
   ["ofertas", "Ofertas", "Camisas em oferta, preço de oferta e prazo"],
   ["vendas", "Vendas", "Gráfico de vendas, tamanhos e dias que mais vendem"],
   ["avaliacoes", "Avaliações", "Aprove as avaliações e fotos dos clientes"],
+  ["ferramentas", "Ferramentas", "Relatório por e-mail, planilha de pedidos, jogos e história das camisas"],
 ];
 export default function Admin() {
   const [pend, setPend] = useState(() => { try { const x = JSON.parse(sessionStorage.getItem("mj:mfa") || "null"); sessionStorage.removeItem("mj:mfa"); return x && x.token ? x : null; } catch (e) { return null; } }), [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
@@ -602,6 +685,7 @@ export default function Admin() {
           {aba === "ofertas" && <Ofertas falha={falha} />}
           {aba === "vendas" && <Vendas falha={falha} />}
           {aba === "avaliacoes" && <AvaliacoesAdm falha={falha} />}
+          {aba === "ferramentas" && <Ferramentas falha={falha} />}
         </div>
       </div>
       <nav className="ad__tab" aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>

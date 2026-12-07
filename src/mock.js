@@ -1,5 +1,5 @@
 // API SIMULADA: só é usada na PRÉVIA (build --mode previa). Em produção o site fala com a API real.
-const p = (i, n, s, preco, antigo, t, c, f, k, tag = "", ov = false, qtd = 7) => ({ id: i, nome: n, subtitulo: s, preco, preco_antigo: antigo, selo: tag, tamanhos: ["P", "M", "G", "GG"], imagens: [], qtd, disponivel: qtd > 0,
+const p = (i, n, s, preco, antigo, t, c, f, k, tag = "", ov = false, qtd = 7) => ({ id: i, nome: n, subtitulo: s, preco, preco_antigo: antigo, selo: tag, tamanhos: ["P", "M", "G", "GG"], imagens: ["/camisas/"+["arsenal","bayern","dortmund","newcastle","mancity","lyon"][i%6]+"-frente.webp","/camisas/"+["arsenal","bayern","dortmund","newcastle","mancity","lyon"][i%6]+"-costas.webp"], qtd, disponivel: qtd > 0,
   atributos: { t, c, f, k, ov, g: "Edição torcedor", cor: "Original", e: "até 5 dias úteis" } });
 const PROD = [
   p(1, "Brasil 1970", "Tri no México, camisa amarela canarinho", 189.9, 239.9, "plain", ["#F2C318", "#1B7A3C", "#1B7A3C"], "sel", "brasil", "Clássico"),

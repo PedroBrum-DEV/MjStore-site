@@ -7,6 +7,7 @@ import { nomeTime, regiao } from "../regioes.js";
 import Arara from "../components/Arara.jsx";
 import Arte from "../components/Arte.jsx";
 import { Esqueleto } from "../components/Card.jsx";
+import { ClubeTorcedor, ProximosJogos } from "../components/Diferenciais.jsx";
 
 const claro = (h) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return true; const n = parseInt(m[1], 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 170; };
 
@@ -34,6 +35,8 @@ export function Time() {
       <div className="wrap page" style={{ paddingTop: 24 }}>
         <p className="crumbs"><Link to="/">Início</Link> / <Link to={`/camisas?f=${p0.f}`}>{tipo === "Seleção" ? "Seleções" : "Clubes"}</Link> / {nome}</p>
         <Arara itens={lista} grade />
+        <ClubeTorcedor k={k} nome={nome} />
+        <ProximosJogos k={k} nome={nome} />
         <div style={{ textAlign: "center", marginTop: 30 }}><Link className="btn btn--light" to={`/camisas?f=${p0.f}&r=${regiao(p0)}`}>Ver outros {tipo === "Seleção" ? "países" : "times"} da região</Link></div>
       </div>
     </div>

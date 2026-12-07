@@ -68,6 +68,7 @@ export default function Header() {
             <Link key={to} to={to} className={(cls || "") + (on ? " on" : "")}>{l}{on && <motion.span layoutId="nav-ul" className="ul" transition={{ duration: .2, ease: "easeOut" }} />}</Link>); })}
           <Link to="/quiz" className="so-mob">Qual camisa combina comigo?</Link>
           <Link to="/comparar" className="so-mob">Comparar camisas</Link>
+          <Link to="/torcida" className="so-mob">Torcida MjStore</Link>
           <Link to="/conta" className="so-mob">Minha conta</Link>
           <Link to="/favoritos" className="so-mob">Favoritos</Link>
         </nav>

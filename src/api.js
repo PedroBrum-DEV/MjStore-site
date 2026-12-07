@@ -41,6 +41,9 @@ async function reqIn(metodo, caminho, corpo, op = {}) {
 export const setAcessoAdm = (t) => { acessoAdm = t; try { t ? sessionStorage.setItem("mj:ta", t) : sessionStorage.removeItem("mj:ta"); } catch (e) {} };
 export const temAcessoAdm = () => !!acessoAdm;
 export const tokenAdm = () => acessoAdm;
+// Token da conta do cliente (para os recursos extras: pontos e indicação). Renova pelo mesmo caminho da API.
+export const tokenCliente = () => acesso;
+export async function renovarCliente() { if (!renovador) return false; renovando = renovando || renovador().finally(() => { renovando = null; }); return !!(await renovando); }
 export async function renovarAdm() {
   try { const r = await req("POST", "/api/auth/renovar?tipo=admin", null, { auth: false }); setAcessoAdm(r.acesso); return true; } catch (e) { setAcessoAdm(null); return false; }
 }

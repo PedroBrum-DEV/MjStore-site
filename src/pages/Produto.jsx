@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import Provador from "../components/Provador.jsx";
 import { Avaliacoes, ResumoNota, AvisoEstoque, useAvaliacoes, KIT } from "../components/Comunidade.jsx";
 import { BotaoComparar, SeloLoja } from "./Extras.jsx";
+import { HistoriaCamisa, estimativa, cepGuardado, guardarCep } from "../components/Diferenciais.jsx";
+import { interesse } from "../engaja.js";
 import { regiao, nomeTime } from "../regioes.js";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useLoja, add, abrirSacola, evento, toast, esgotado, tamLembrado, lembrarTam } from "../store.js";
@@ -16,14 +18,17 @@ import { voar } from "../fx.js";
 import { useForaDaTela, BarraFixa } from "../components/Fixa.jsx";
 
 function CalcFrete({ p }) {
-  const [cep, setCep] = useState(""), [r, setR] = useState(null), [er, setEr] = useState(""), [load, setLoad] = useState(false);
-  const calc = async (e) => { e.preventDefault(); if (!cepValido(cep)) return setEr("Informe um CEP com 8 números."); setLoad(true); setEr(""); setR(null);
-    try { const x = await api.post("/api/frete", { cep: soDigitos(cep), itens: [{ produto: p.id, qtd: 1 }], cupom: "" }, { auth: false }); setR(x.opcoes); } catch (ex) { setEr(ex.message); } setLoad(false); };
+  // O CEP fica guardado neste aparelho: nas próximas camisas a data de entrega já aparece sozinha.
+  const [cep, setCep] = useState(() => fmtCep(cepGuardado())), [r, setR] = useState(null), [er, setEr] = useState(""), [load, setLoad] = useState(false);
+  const buscar = async (c) => { setLoad(true); setEr(""); setR(null);
+    try { const x = await api.post("/api/frete", { cep: soDigitos(c), itens: [{ produto: p.id, qtd: 1 }], cupom: "" }, { auth: false }); setR(x.opcoes); guardarCep(soDigitos(c)); } catch (ex) { setEr(ex.message); } setLoad(false); };
+  useEffect(() => { if (cepValido(cep)) buscar(cep); }, [p.id]);
+  const calc = (e) => { e.preventDefault(); if (!cepValido(cep)) return setEr("Informe um CEP com 8 números."); buscar(cep); };
   return (
     <div className="cepbox"><b style={{ fontSize: 14 }}>Calcule o frete e o prazo</b>
       <form onSubmit={calc} style={{ marginTop: 10 }}><input value={cep} onChange={(e) => setCep(fmtCep(e.target.value))} placeholder="00000-000" inputMode="numeric" maxLength={9} aria-label="CEP" /><button className="btn btn--sm" disabled={load}>{load ? "…" : "Calcular"}</button></form>
       {er && <div className="msg msg--err">{er}</div>}
-      {r && r.map((o) => <div key={o.id} className="opt"><span><b>{o.nome}</b> · {o.prazo}</span><b>{Number(o.preco) ? brl(o.preco) : "Grátis"}</b></div>)}
+      {r && r.map((o) => <div key={o.id} className="opt"><span><b>{o.nome}</b> · {o.prazo}{estimativa(o.prazo) && <small className="opt__dt">Se pagar hoje, {estimativa(o.prazo)}</small>}</span><b>{Number(o.preco) ? brl(o.preco) : "Grátis"}</b></div>)}
     </div>
   );
 }
@@ -32,7 +37,7 @@ export default function Produto() {
   const S = useLoja(), nav = useNavigate(), { id } = useParams(), p = S.byId[Number(id)];
   const [costas, setCostas] = useState(false), [z, setZ] = useState(""), [dica, setDica] = useState(""), [foto, setFoto] = useState(0), ref = useRef(null), refAc = useRef(null), fora = useForaDaTela(refAc);
   const avs = useAvaliacoes(Number(id));
-  useEffect(() => { const t = tamLembrado(); setZ(p && t && p.z.includes(t) && !esgotado(p, t) ? t : ""); setDica(""); setFoto(0); if (p) { evento("viu_produto", { produto: p.id }); document.title = `Camisa ${p.n} · MjStore`; } }, [id, !!p]);
+  useEffect(() => { const t = tamLembrado(); setZ(p && t && p.z.includes(t) && !esgotado(p, t) ? t : ""); setDica(""); setFoto(0); if (p) { evento("viu_produto", { produto: p.id }); interesse(p.id, "v"); document.title = `Camisa ${p.n} · MjStore`; } }, [id, !!p]);
   if (!p) return S.catStatus === "carregando" && !S.produtos.length ? <div className="load"><div className="ball" /></div> : <div className="wrap empty page"><h2>Camisa indisponível</h2><p>Esta camisa não está mais disponível.</p><Link className="btn" to="/camisas">Ver todas as camisas</Link></div>;
   // Fotos de modelo vestindo (atributos.fotos): na página de detalhes elas substituem as fotos da arara, que o cliente já viu.
   const fotos = Array.isArray(p.fotos) ? p.fotos : [];
@@ -79,6 +84,7 @@ export default function Produto() {
           <div className="facts">{[["Edição", p.g], ["Cor", p.cor], ["Envio", p.e]].filter((x) => x[1]).map(([a, b]) => <div key={a}><b>{a}</b>{b}</div>)}</div>
           <CalcFrete p={p} />
           <div className="acc">
+            <HistoriaCamisa id={p.id} />
             <details><summary>Guia de tamanhos</summary><div className="guide" style={{ marginTop: 10 }}><table><thead><tr><th>Tam.</th><th>Largura</th><th>Altura</th></tr></thead><tbody>{[["P", "50 cm", "68 cm"], ["M", "53 cm", "70 cm"], ["G", "56 cm", "72 cm"], ["GG", "59 cm", "74 cm"]].map((r) => <tr key={r[0]}>{r.map((c) => <td key={c}>{c}</td>)}</tr>)}</tbody></table></div><p>Medidas aproximadas, em exemplo. Ajuste conforme a tabela real da loja.</p></details>
             <details><summary>Pagamento</summary><p>Pix com QR Code ou copia e cola, direto na conta da loja. O pedido é confirmado quando a loja confere o Pix.</p></details>
             <details><summary>Trocas e devoluções</summary><p>Troca em até 7 dias após o recebimento. <Link to="/legal/trocas" style={{ textDecoration: "underline" }}>Veja as regras</Link>.</p></details>

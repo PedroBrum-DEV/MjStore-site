@@ -1,3 +1,4 @@
+import { EmAlta } from "../components/Diferenciais.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -108,6 +109,8 @@ export default function Home() {
         <Reveal className="sec__h sec__h--cd"><div><h2>Ofertas</h2></div><Countdown fim={S.oferta.fim} onFim={carregarCatalogo} /></Reveal>
         <Arara itens={oferta} />
       </div></section>}
+
+      <EmAlta />
 
       <section className="sec" style={{ paddingTop: 0 }}><div className="wrap">
         <Reveal className="sec__h"><h2>Mais vendidas</h2><Link to="/camisas">Ver todas</Link></Reveal>
