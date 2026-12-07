@@ -33,7 +33,7 @@ export default function Manto() {
         <div className="manto__l" ref={ref} onScroll={medir} tabIndex={0} aria-label="Times">
           <div className="manto__t" style={{ "--c": itens.length }}>
             {itens.map(({ t, p }) => (
-              <Link key={t.id} to={`/camisas?k=${t.id}`} className="manto__i">
+              <Link key={t.id} to={`/time/${t.id}`} className="manto__i">
                 <span className="manto__c manto__c--esc"><img src={`/escudos/${t.id}.webp`} alt="" loading="lazy" decoding="async" onError={(e) => { e.currentTarget.style.display = "none"; }} /></span>
                 <span className="manto__n">{t.n}</span>
               </Link>))}

@@ -16,7 +16,7 @@ export const adaptarTime = (t) => ({ ...(t.atributos || {}), id: t.id, n: t.nome
 
 export const S = {
   produtos: [], byId: {}, vit: { promo: [], mais: [], br: [] }, times: [], loja: { frete_gratis_minimo: 399, pix_desconto_pct: 10, pix: true }, oferta: { ativa: false },
-  catStatus: "carregando", cart: [], consent: null, dispositivo: "", pedidosLocais: [], temSessao: false,
+  catStatus: "carregando", cart: [], comparar: [], consent: null, dispositivo: "", pedidosLocais: [], temSessao: false,
   sessao: { tipo: null, usuario: null, pronta: false }, conta: null, form: { ...FORM0 }, aceito: false, cp: null,
 };
 const ouvintes = new Set();
@@ -27,7 +27,7 @@ export const avisar = () => { versao++; ouvintes.forEach((f) => { try { f(); } c
 export const useLoja = () => { useSyncExternalStore(ouvir, () => versao); return S; };
 
 export function salvar() {
-  try { localStorage.setItem(KEY, JSON.stringify({ cart: S.cart, consent: S.consent, dispositivo: S.dispositivo, pedidosLocais: S.pedidosLocais, temSessao: S.temSessao })); } catch (e) {}
+  try { localStorage.setItem(KEY, JSON.stringify({ cart: S.cart, consent: S.consent, dispositivo: S.dispositivo, pedidosLocais: S.pedidosLocais, temSessao: S.temSessao, comparar: S.comparar })); } catch (e) {}
 }
 export async function carregarCatalogo() {
   S.catStatus = "carregando"; avisar();
@@ -56,7 +56,7 @@ export async function carregarConta() { try { S.conta = await api.get("/api/cont
 export async function iniciar() {
   let d = {};
   try { d = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
-  S.cart = Array.isArray(d.cart) ? d.cart : []; S.consent = d.consent || null; S.pedidosLocais = d.pedidosLocais || []; S.temSessao = !!d.temSessao;
+  S.cart = Array.isArray(d.cart) ? d.cart : []; S.consent = d.consent || null; S.pedidosLocais = d.pedidosLocais || []; S.temSessao = !!d.temSessao; S.comparar = Array.isArray(d.comparar) ? d.comparar.slice(0, 3) : [];
   S.dispositivo = d.dispositivo || aleatorio();
   setRenovador(async () => { const tipo = S.sessao.tipo; if (!tipo) return false; const r = await renovar(tipo); if (!r) limparSessao(); return !!r; });
   const cat = carregarCatalogo();
@@ -124,5 +124,12 @@ export function favoritar(id) {
 try { S.favs = JSON.parse(localStorage.getItem("mjstore:fav") || "[]"); } catch (e) { S.favs = []; }
 S.drawer = false;
 const av = new Set();
+// Comparar camisas: até 3 ao mesmo tempo.
+export function alternarComparar(id) {
+  if (S.comparar.includes(id)) S.comparar = S.comparar.filter((x) => x !== id);
+  else { if (S.comparar.length >= 3) { toast("Você pode comparar até 3 camisas. Remova uma para adicionar outra."); return; } S.comparar = [...S.comparar, id]; }
+  salvar(); avisar();
+}
+export const limparComparar = () => { S.comparar = []; salvar(); avisar(); };
 export const toast = (m) => av.forEach((f) => f(m));
 export const ouvirToast = (f) => { av.add(f); return () => av.delete(f); };

@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useLoja, qtdItens, abrirSacola } from "../store.js";
 import { brl, norm } from "../ui.js";
 import Shirt from "../Shirt.jsx";
+import Arte from "./Arte.jsx";
+import { buscar, timesQueCasam } from "../busca.js";
 
 const PROMOS = [<>10% de desconto <b>no Pix</b></>, <>Frete grátis acima de <b>R$ 399</b></>, <>Troca em até <b>7 dias</b></>, <>Camisas retrô de <b>seleções e clubes</b></>];
 export function Promo() {
@@ -20,10 +22,11 @@ export default function Header() {
   const [sc, setSc] = useState(false), [q, setQ] = useState(""), [foco, setFoco] = useState(false), [busca, setBusca] = useState(false), [menu, setMenu] = useState(false), [sel, setSel] = useState(-1);
   const ref = useRef(null), [conta, setConta] = useState(false), refConta = useRef(null);
   useEffect(() => { if (!conta) return; const f = (e) => { if (refConta.current && !refConta.current.contains(e.target)) setConta(false); }, k = (e) => e.key === "Escape" && setConta(false); document.addEventListener("pointerdown", f); document.addEventListener("keydown", k); return () => { document.removeEventListener("pointerdown", f); document.removeEventListener("keydown", k); }; }, [conta]);
-  useEffect(() => { const f = () => setSc(window.scrollY > 40); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
+  // liga a sombra depois de 60 px e só desliga abaixo de 20 px (evita ficar alternando e a tela "tremer")
+  useEffect(() => { const f = () => setSc((v) => (v ? window.scrollY > 20 : window.scrollY > 60)); f(); window.addEventListener("scroll", f, { passive: true }); return () => window.removeEventListener("scroll", f); }, []);
   useEffect(() => { setConta(false); setMenu(false); setBusca(false); setFoco(false); }, [loc.pathname, loc.search]);
   useEffect(() => { const f = (e) => { if (ref.current && !ref.current.contains(e.target)) setFoco(false); }; document.addEventListener("pointerdown", f); return () => document.removeEventListener("pointerdown", f); }, []);
-  const sug = q.trim().length >= 2 ? S.produtos.filter((p) => norm(p.n + " " + p.s).includes(norm(q))).slice(0, 5) : [];
+  const sug = q.trim().length >= 2 ? buscar(S.produtos, q, 5) : [], sugT = q.trim().length >= 2 ? timesQueCasam(S.produtos, q, 2) : [];
   const enviar = (e) => { e.preventDefault(); if (sel >= 0 && sug[sel]) nav(`/produto/${sug[sel].id}`); else if (q.trim()) nav(`/camisas?q=${encodeURIComponent(q.trim())}`); setFoco(false); };
   const tecla = (e) => { if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(sug.length - 1, s + 1)); } else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(-1, s - 1)); } else if (e.key === "Escape") setFoco(false); };
   // Lei de Jakob: "/" abre a busca, como nos sites que a pessoa já conhece
@@ -38,9 +41,10 @@ export default function Header() {
           <form className={"hd__search" + (busca ? " open" : "")} ref={ref} onSubmit={enviar} role="search">
             <input value={q} onChange={(e) => { setQ(e.target.value); setSel(-1); setFoco(true); }} onFocus={() => setFoco(true)} onKeyDown={tecla} placeholder="Busque por time, seleção ou ano" aria-label="Buscar camisas" autoComplete="off" />
             <button type="submit" aria-label="Buscar"><Lupa /></button>
-            <AnimatePresence>{foco && sug.length > 0 && (
+            <AnimatePresence>{foco && (sug.length > 0 || sugT.length > 0) && (
               <motion.div className="sug" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} role="listbox">
-                {sug.map((p, i) => <Link key={p.id} to={`/produto/${p.id}`} aria-selected={i === sel}><Shirt t={p.t} c={p.c} ov={p.ov} />{p.n}<small>{brl(p.p)}</small></Link>)}
+                {sugT.map((t) => <Link key={"t" + t.k} to={`/time/${t.k}`} className="sug__time"><span className="sug__esc"><img src={`/escudos/${t.k}.webp`} alt="" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /></span>Ver tudo de {t.n}<small>Página do time</small></Link>)}
+                {sug.map((p, i) => <Link key={p.id} to={`/produto/${p.id}`} aria-selected={i === sel}><Arte p={p} />{p.n}<small>{brl(p.p)}</small></Link>)}
               </motion.div>)}</AnimatePresence>
           </form>
           <div className="hd__ac">
@@ -62,6 +66,8 @@ export default function Header() {
         <nav className={"nav" + (menu ? " menu-on" : "")} aria-label="Categorias">
           {NAV.map(([to, l, cls]) => { const on = cur === to || (to === "/camisas" && cur === "/camisas"); return (
             <Link key={to} to={to} className={(cls || "") + (on ? " on" : "")}>{l}{on && <motion.span layoutId="nav-ul" className="ul" transition={{ duration: .2, ease: "easeOut" }} />}</Link>); })}
+          <Link to="/quiz" className="so-mob">Qual camisa combina comigo?</Link>
+          <Link to="/comparar" className="so-mob">Comparar camisas</Link>
           <Link to="/conta" className="so-mob">Minha conta</Link>
           <Link to="/favoritos" className="so-mob">Favoritos</Link>
         </nav>

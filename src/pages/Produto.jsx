@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Provador from "../components/Provador.jsx";
+import { BotaoComparar, SeloLoja } from "./Extras.jsx";
+import { regiao, nomeTime } from "../regioes.js";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { useLoja, add, abrirSacola, evento, toast, esgotado, tamLembrado, lembrarTam } from "../store.js";
 import { api } from "../api.js";
@@ -34,7 +36,11 @@ export default function Produto() {
   const fotos = Array.isArray(p.fotos) ? p.fotos : [];
   const out = !p.disponivel, pct = Number(S.loja.pix_desconto_pct) || 0, off = pctOff(p), imgs = p.imagens || [];
   const comprar = () => { if (!z) { setDica("Escolha um tamanho para continuar."); toast("Escolha um tamanho"); return; } add(p.id, z); voar(ref.current); setTimeout(() => nav("/carrinho"), 650); };
-  const rel = S.produtos.filter((x) => x.id !== p.id && x.disponivel && (x.k === p.k || x.f === p.f)).slice(0, 4);
+  // "Quem levou essa também levou": outras camisas do mesmo time, depois da mesma região e tipo, depois as mais vendidas.
+  const top = S.vit.mais || [], pos = (x) => { const i = top.indexOf(x.id); return i < 0 ? 999 : i; };
+  const rel = S.produtos.filter((x) => x.id !== p.id && x.disponivel)
+    .map((x) => ({ x, s: (x.k === p.k ? 100 : 0) + (x.f === p.f ? 20 : 0) + (regiao(x) === regiao(p) ? 10 : 0) - pos(x) / 100 }))
+    .sort((a, b) => b.s - a.s).slice(0, 4).map((o) => o.x);
   return (
     <div className="wrap page">
       <nav className="crumbs"><Link to="/">Início</Link> / <Link to="/camisas">Camisas</Link> / {p.n}</nav>
@@ -56,6 +62,7 @@ export default function Produto() {
           <div className="comum">
           <span className="lbl" id="lz">Tamanho</span>
           <div className="sizes" role="group" aria-labelledby="lz">{p.z.map((t) => <button key={t} className="size" disabled={esgotado(p, t)} title={esgotado(p, t) ? "Tamanho esgotado" : undefined} aria-pressed={z === t} onClick={() => { setZ(t); lembrarTam(t); setDica(""); }}>{t}</button>)}</div>
+          {z && p.est && p.est[z] > 0 && p.est[z] <= 3 && <p className="urg" role="status"><i aria-hidden="true" />{p.est[z] === 1 ? `Última unidade no tamanho ${z}` : `Últimas ${p.est[z]} unidades no tamanho ${z}`}</p>}
           <Provador tamanhos={p.z} escolhido={z} indisponivel={(t) => esgotado(p, t)} onEscolher={(t) => { setZ(t); lembrarTam(t); setDica(""); }} />
           {p.qtd > 0 && p.qtd <= 5 && <p className="low">Últimas {p.qtd} unidades</p>}
           <div className="buy">
@@ -63,6 +70,8 @@ export default function Produto() {
             <p style={{ textAlign: "center", fontSize: 14, color: dica ? "var(--red)" : "var(--ink3)", minHeight: 20 }} aria-live="polite">{dica || (out ? "" : "Escolha um tamanho para continuar.")}</p>
           </div>
           </div>
+          <div className="pdp__extra"><BotaoComparar id={p.id} />{p.k && <Link className="pdp__time" to={`/time/${p.k}`}>Ver tudo de {nomeTime(p)} →</Link>}</div>
+          <SeloLoja compacto />
           <div className="facts">{[["Edição", p.g], ["Cor", p.cor], ["Envio", p.e]].filter((x) => x[1]).map(([a, b]) => <div key={a}><b>{a}</b>{b}</div>)}</div>
           <CalcFrete p={p} />
           <div className="acc">
@@ -73,7 +82,7 @@ export default function Produto() {
         </div>
       </div>
       <BarraFixa mostrar={fora && !out}><div><small>Camisa {p.n}</small><b>{brl(p.p)}</b></div><button className="btn btn--gold" onClick={comprar}>Adicionar à sacola</button></BarraFixa>
-      {rel.length > 0 && <section style={{ marginTop: 70 }}><Reveal className="sec__h"><h2>Você também <span>vai gostar</span></h2></Reveal><Arara itens={rel} /></section>}
+      {rel.length > 0 && <section style={{ marginTop: 70 }}><Reveal className="sec__h"><h2>Quem levou essa <span>também levou</span></h2></Reveal><Arara itens={rel} /></section>}
     </div>
   );
 }

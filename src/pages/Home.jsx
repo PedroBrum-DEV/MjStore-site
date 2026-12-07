@@ -7,6 +7,7 @@ import { Esqueleto } from "../components/Card.jsx";
 import Arara from "../components/Arara.jsx";
 import Reveal from "../components/Reveal.jsx";
 import Manto from "../components/Manto.jsx";
+import { ChamadaQuiz } from "./Extras.jsx";
 import Countdown from "../components/Countdown.jsx";
 import Shirt from "../Shirt.jsx";
 import { ano, pctOff, brl, reduzido } from "../ui.js";
@@ -101,6 +102,7 @@ export default function Home() {
       <Hero lista={[]} />
       <div className="ben"><div className="wrap ben__in">{BEN.map(([ic, t, s]) => <div key={t} className="ben__i"><svg viewBox="0 0 24 24">{Ico[ic]}</svg><div><b>{t}</b><span>{s}</span></div></div>)}</div></div>
       <Reveal><Manto /></Reveal>
+      <div className="wrap"><ChamadaQuiz /></div>
 
       {oferta.length > 0 && <section className="sec"><div className="wrap">
         <Reveal className="sec__h sec__h--cd"><div><h2>Ofertas</h2></div><Countdown fim={S.oferta.fim} onFim={carregarCatalogo} /></Reveal>
@@ -112,20 +114,6 @@ export default function Home() {
         {pronto ? <Arara itens={(mais.length ? mais : tudo).slice(0, 8)} /> : <Esqueleto n={4} />}
       </div></section>
 
-      <section className="sec so-desk" style={{ paddingTop: 0 }}><div className="wrap">
-        <Reveal><div className="band">
-          <div className="band__t"><div className="mono" style={{ color: "var(--gold)", marginBottom: 12 }}>Exclusiva</div><h2>Sua camisa com seu nome e número</h2><p>Escolha o modelo, coloque o nome e o número que você quiser. Feita para você.</p><button className="btn btn--gold" onClick={() => nav("/camisas?f=per")}>Personalizar</button></div>
-          <div className="band__art"><div style={{ display: "grid", placeItems: "center", width: "100%" }}><Shirt t="hoops" c={["#17563E", "#F4ECDC", "#F5C400"]} num="10" /></div></div>
-        </div></Reveal>
-      </div></section>
-
-      <section className="sec so-desk" style={{ paddingTop: 0 }}><div className="wrap">
-        <Reveal><div className="news">
-          <div><h2>Receba as novidades</h2><p style={{ color: "#bdbab0", marginTop: 10 }}>Receba lançamentos e ofertas antes de todo mundo.</p></div>
-          <form onSubmit={(e) => { e.preventDefault(); if (/^\S+@\S+\.\S+$/.test(email)) { toast("Pronto! Você está na lista."); setEmail(""); } else toast("Informe um e-mail válido."); }}>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Seu melhor e-mail" aria-label="E-mail" /><button className="btn btn--gold" type="submit">Quero</button></form>
-        </div></Reveal>
-      </div></section>
     </>
   );
 }

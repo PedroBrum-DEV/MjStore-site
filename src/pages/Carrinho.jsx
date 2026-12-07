@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useLoja, linhas, subtotal, qtdItens, chg, rm, add, maxDe, aplicarCupom, favoritar } from "../store.js";
 import { api } from "../api.js";
@@ -29,6 +29,8 @@ export default function Carrinho() {
     catch (ex) { setErFr(ex.message); }
     setLFr(false);
   };
+  // cupom guardado pelo aviso de boas-vindas: aplica sozinho na primeira vez que a sacola é aberta
+  useEffect(() => { let c = ""; try { c = localStorage.getItem("mj:cupom") || ""; } catch (e) {} if (c && !S.cp && linhas().length) aplicarCupom(c).then((r) => { if (r && r.ok) { try { localStorage.removeItem("mj:cupom"); } catch (e) {} } }); }, []);
   const usarCupom = async (e) => { e.preventDefault(); setMsgCup(await aplicarCupom(cup)); };
   const sugestoes = S.produtos.filter((p) => !ls.some((l) => l.id === p.id)).slice(0, 4);
 

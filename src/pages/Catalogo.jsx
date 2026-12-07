@@ -5,6 +5,8 @@ import { Esqueleto } from "../components/Card.jsx";
 import Arara from "../components/Arara.jsx";
 import { regiao, nomeTime } from "../regioes.js";
 import { norm } from "../ui.js";
+import { casa } from "../busca.js";
+import { DestaqueCopa } from "./Extras.jsx";
 
 const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
 const ORD = [["rel", "Relevância"], ["menor", "Menor preço"], ["maior", "Maior preço"], ["az", "A a Z"]];
@@ -14,7 +16,7 @@ export default function Catalogo() {
   const f = sp.get("f") || "", k = sp.get("k") || "", q = sp.get("q") || "", o = sp.get("o") || "rel", r = sp.get("r") || "", z = sp.get("z") || "";
   const set = (obj) => { const n = new URLSearchParams(sp); Object.entries(obj).forEach(([a, b]) => (b ? n.set(a, b) : n.delete(a))); setSp(n, { replace: true }); };
   const lista = useMemo(() => {
-    let l = S.produtos.filter((p) => (!f || p.f === f) && (!k || p.k === k) && (!r || regiao(p) === r) && (!z || p.z.includes(z)) && (!q || norm(p.n + " " + p.s).includes(norm(q))));
+    let l = S.produtos.filter((p) => (!f || p.f === f) && (!k || p.k === k) && (!r || regiao(p) === r) && (!z || p.z.includes(z)) && (!q || casa(p, q)));
     if (o === "rel" && !q) { const top = new Set(S.vit.mais); l = [...l].sort((a, b) => (top.has(b.id) ? 1 : 0) - (top.has(a.id) ? 1 : 0)); }   // Pareto: as mais vendidas vão na frente
     if (o === "menor") l = [...l].sort((a, b) => a.p - b.p); else if (o === "maior") l = [...l].sort((a, b) => b.p - a.p); else if (o === "az") l = [...l].sort((a, b) => a.n.localeCompare(b.n, "pt-BR"));
     return l;
@@ -37,6 +39,7 @@ export default function Catalogo() {
     <div className="wrap page">
       <nav className="crumbs"><Link to="/">Início</Link> / Camisas</nav>
       <div className="page__h"><h1>{titulo}</h1><p>Camisas clássicas de seleções e clubes.</p></div>
+      {f === "sel" && !q && <DestaqueCopa />}
       <div className="cat-lay">
         <aside className={"filt" + (aberto ? " open" : "")}>
           <div className="fbtn" style={{ justifyContent: "space-between", alignItems: "center" }}><b className="disp" style={{ fontSize: 28 }}>Filtros</b><button className="ibtn" onClick={() => setAberto(false)} aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
