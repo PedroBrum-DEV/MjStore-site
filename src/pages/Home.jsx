@@ -51,8 +51,8 @@ function Hero({ lista: camisas }) {
         {lista.map((b, k) => {
           const pos = k === i ? "on" : k === (i - 1 + lista.length) % lista.length ? "antes" : "depois";
           const imgs = <><img className="hero__banner-fundo" src={b.img} alt="" aria-hidden="true" decoding="async" /><img className="hero__banner-img" src={b.img} alt={b.alt} decoding="async" fetchpriority={k === 0 ? "high" : "low"} /></>;
-          const prop = { key: b.id, className: "hero__banner hero__slide hero__slide--" + pos, "aria-hidden": k !== i, tabIndex: k === i ? 0 : -1 };
-          return b.href ? <a {...prop} href={b.href} target="_blank" rel="noopener noreferrer">{imgs}</a> : <Link {...prop} to={b.link}>{imgs}</Link>;
+          const prop = { className: "hero__banner hero__slide hero__slide--" + pos, "aria-hidden": k !== i, tabIndex: k === i ? 0 : -1 };
+          return b.href ? <a key={b.id} {...prop} href={b.href} target="_blank" rel="noopener noreferrer">{imgs}</a> : <Link key={b.id} {...prop} to={b.link}>{imgs}</Link>;
         })}
       </div>
       {navs}

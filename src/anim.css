@@ -9,7 +9,7 @@ body:has(.foco) .fab,body:has(.foco) .mj-whatsapp,body:has(.filt.open) .mj-whats
 @media (prefers-reduced-motion:no-preference){
   /* troca de página: o conteúdo entra subindo de leve */
   /* "backwards": ao terminar não deixa transform no main (senão janelas fixas como a da camisa saem do lugar) */
-  main.pg{animation:mjPagina .45s cubic-bezier(.23,1,.32,1) backwards}
+  /* troca de página: feita no App.jsx (entrada e saída com framer-motion) */
   @keyframes mjPagina{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
   /* botões, chips e ícones: resposta ao toque/clique */
@@ -65,4 +65,37 @@ body:has(.foco) .fab,body:has(.foco) .mj-whatsapp,body:has(.filt.open) .mj-whats
   /* botão do WhatsApp */
   @media (hover:hover){.fab:hover{transform:scale(1.07)}}
   .fab:active{transform:scale(.94)}
+}
+
+/* ===== Entrada e saída (complemento) ===== */
+/* ícone do menu vira "X" */
+.burger__i path{transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .2s ease;transform-box:fill-box;transform-origin:center}
+.burger__i.x .l1{transform:translateY(5px) rotate(45deg)}
+.burger__i.x .l2{opacity:0;transform:scaleX(.3)}
+.burger__i.x .l3{transform:translateY(-5px) rotate(-45deg)}
+
+@media (prefers-reduced-motion:no-preference){
+  /* menu do celular: saída rápida, itens somem juntos */
+  .nav.menu-sai{animation:mjMenuSai .2s cubic-bezier(.4,0,1,1) both}
+  .nav.menu-sai a{animation:none}
+  @keyframes mjMenuSai{from{opacity:1;transform:none}to{opacity:0;transform:translateY(-6px)}}
+
+  /* títulos das páginas: título e subtítulo entram em sequência */
+  .page__h>*{animation:mjSobe .6s cubic-bezier(.22,1,.36,1) backwards}
+  .page__h>*:nth-child(2){animation-delay:.08s}.page__h>*:nth-child(3){animation-delay:.14s}
+  @keyframes mjSobe{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  /* página da camisa: galeria e informações entram uma depois da outra */
+  .pdp>*{animation:mjSobe .6s cubic-bezier(.22,1,.36,1) backwards}
+  .pdp>*:nth-child(2){animation-delay:.1s}
+
+  /* sacola e checkout: blocos entram em sequência */
+  .co>*,.cart>*{animation:mjSobe .55s cubic-bezier(.22,1,.36,1) backwards}
+  .co>*:nth-child(2),.cart>*:nth-child(2){animation-delay:.08s}
+
+  /* mensagens de aviso/erro aparecem suaves */
+  .msg{animation:mjSobe .35s cubic-bezier(.22,1,.36,1) backwards}
+
+  /* acordeões (guia de tamanhos, história etc.) abrem com o conteúdo deslizando */
+  details[open]>:not(summary){animation:mjSobe .35s cubic-bezier(.22,1,.36,1) backwards}
 }

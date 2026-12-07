@@ -1,6 +1,7 @@
 // Página do time, comparação de camisas, selo de confiança e destaque da Copa 2026.
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { useLoja, alternarComparar, limparComparar, add, esgotado, toast } from "../store.js";
 import { brl, pctOff } from "../ui.js";
 import { nomeTime, regiao } from "../regioes.js";
@@ -85,8 +86,8 @@ export function BotaoComparar({ id }) {
 // Barra flutuante que aparece quando há camisas para comparar
 export function BarraComparar() {
   const S = useLoja(), loc = useLocation(), n = S.comparar.filter((id) => S.byId[id]).length;
-  if (!n || loc.pathname === "/comparar" || loc.pathname.startsWith("/admin") || loc.pathname === "/sacola") return null;
-  return <div className="cmpbar" role="status"><span>{n} {n === 1 ? "camisa" : "camisas"} para comparar</span><Link className="btn btn--sm" to="/comparar">Comparar</Link><button onClick={limparComparar} aria-label="Limpar comparação">×</button></div>;
+  const ver = n > 0 && loc.pathname !== "/comparar" && !loc.pathname.startsWith("/admin") && loc.pathname !== "/sacola";
+  return <AnimatePresence>{ver && <motion.div className="cmpbar" role="status" initial={{ opacity: 0, y: 20, x: "-50%" }} animate={{ opacity: 1, y: 0, x: "-50%", transition: { duration: .35, ease: [.22, 1, .36, 1] } }} exit={{ opacity: 0, y: 20, x: "-50%", transition: { duration: .2 } }}><span>{n} {n === 1 ? "camisa" : "camisas"} para comparar</span><Link className="btn btn--sm" to="/comparar">Comparar</Link><button onClick={limparComparar} aria-label="Limpar comparação">×</button></motion.div>}</AnimatePresence>;
 }
 
 /* ───────── selo de confiança ───────── */
@@ -125,18 +126,16 @@ export function CupomBoasVindas() {
   }, []);
   const fechar = () => { setVer(false); try { localStorage.setItem(CH_BV, "1"); } catch (e) {} };
   const bloq = /^\/(admin|sacola|pedido)/.test(loc.pathname) || !S.consent || document.documentElement.classList.contains("intro-on");
-  if (!ver || bloq) return null;
   const copiar = () => { try { navigator.clipboard && navigator.clipboard.writeText(CUPOM_BV).catch(() => {}); } catch (e) {} try { localStorage.setItem("mj:cupom", CUPOM_BV); localStorage.setItem(CH_BV, "1"); } catch (e) {} setCopiado(true); setTimeout(() => setVer(false), 4000); };
-  return (
-    <div className="bv" role="dialog" aria-modal="false" aria-labelledby="bv-t">
+  return <AnimatePresence>{ver && !bloq && (
+    <motion.div className="bv" role="dialog" aria-modal="false" aria-labelledby="bv-t" initial={{ opacity: 0, y: 24, scale: .97 }} animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: .45, ease: [.22, 1, .36, 1] } }} exit={{ opacity: 0, y: 16, scale: .98, transition: { duration: .2 } }}>
       <button className="bv__x" onClick={fechar} aria-label="Fechar">×</button>
       <small>Primeira compra</small>
       <b id="bv-t">Ganhe 5% de desconto</b>
       <p>Use o cupom na sacola. Vale também junto com o desconto do Pix.</p>
       <button className="bv__code" onClick={copiar}><span>{CUPOM_BV}</span><em>{copiado ? "Copiado ✓" : "Copiar"}</em></button>
       {copiado && <p className="bv__ok">Pronto! O cupom será aplicado na sua sacola automaticamente.</p>}
-    </div>
-  );
+    </motion.div>)}</AnimatePresence>;
 }
 
 /* ───────── quiz "Qual camisa combina com você?" ───────── */

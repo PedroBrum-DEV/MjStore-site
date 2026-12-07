@@ -57,7 +57,7 @@ export function Fidelidade() {
         <p>Seu amigo ganha <b>10% de desconto</b> com o seu cupom. Quando o pedido dele for pago, você ganha <b>R$ 20</b> para a próxima camisa.</p>
         <div className="fid__cod"><code>{ind.codigo}</code><button className="btn btn--sm btn--light" onClick={() => copiar(ind.codigo, "Cupom copiado")}>Copiar cupom</button></div>
         <div className="fid__share">
-          <a className="btn btn--sm btn--whats" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
+          <a className="btn btn--sm btn--whats" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
           <button className="btn btn--sm btn--light" onClick={() => copiar(link, "Link copiado")}>Copiar link</button>
         </div>
         <div className="fid__st"><div><b>{ind.usos || 0}</b><small>{ind.usos === 1 ? "amigo usou" : "amigos usaram"}</small></div><div><b>{(ind.premios || []).length}</b><small>{(ind.premios || []).length === 1 ? "prêmio ganho" : "prêmios ganhos"}</small></div></div>

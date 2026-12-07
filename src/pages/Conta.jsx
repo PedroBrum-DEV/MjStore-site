@@ -1,6 +1,7 @@
 import { CampoSenha } from "../components/Olho.jsx";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { useLoja, entrarCliente, registrar, sair, carregarConta, toast } from "../store.js";
 import { api, apiAdm, setAcessoAdm } from "../api.js";
 import { carregando } from "../components/Carregando.jsx";
@@ -13,7 +14,6 @@ const Msg = ({ m }) => (m ? <div className={"msg " + (m.ok ? "msg--ok" : "msg--e
 function Entrada() {
   const nav = useNavigate(), [modo, setModo] = useState("entrar"), [busy, setBusy] = useState(false), [m, setM] = useState(null);
   const [v, setV] = useState({ nome: "", tel: "", email: "", senha: "" }), s = (k) => (x) => setV((o) => ({ ...o, [k]: k === "tel" ? fmtTel(x) : x }));
-  const tit = { entrar: "Entrar", criar: "Criar conta", esqueci: "Esqueci a senha" };
   const enviar = async (e) => {
     e.preventDefault(); if (busy) return; const erro = (t) => setM({ t });
     if (!emailOk(v.email)) return erro("Informe um e-mail válido.");
@@ -41,19 +41,57 @@ function Entrada() {
       await concluir("/conta");
     } catch (er) { carregando.fechar(); erro(er.message); setBusy(false); }
   };
+  const trocar = (k) => { setModo(k); setM(null); };
+  const regras = [["10 caracteres ou mais", v.senha.length >= 10], ["Uma letra", /[a-zA-Z]/.test(v.senha)], ["Um número", /\d/.test(v.senha)]];
+  const cab = { entrar: ["Bem-vindo de volta", "Entre para acompanhar seus pedidos, pontos e cupons."], criar: ["Crie sua conta", "Leva menos de 1 minuto. Comprar sem conta também funciona."], esqueci: ["Recuperar senha", "Informe o e-mail da conta e enviamos um código para criar uma nova senha."] }[modo];
+  const fade = { initial: { opacity: 0, height: 0 }, animate: { opacity: 1, height: "auto", transition: { duration: .3, ease: [.22, 1, .36, 1] } }, exit: { opacity: 0, height: 0, transition: { duration: .2 } } };
   return (
-    <div className="wrap page"><div className="narrow" style={{ maxWidth: 520 }}>
-      <div className="page__h"><h1>{tit[modo]}</h1><p>{modo === "esqueci" ? "Informe o e-mail da conta e enviamos um código para criar uma nova senha." : "Com uma conta você acompanha os pedidos de qualquer navegador e finaliza a compra mais rápido. Comprar sem conta também funciona."}</p></div>
-      <div className="tabs">{Object.entries(tit).filter(([k]) => k !== "esqueci").map(([k, l]) => <button key={k} className="chip" aria-pressed={modo === k} onClick={() => { setModo(k); setM(null); }}>{l}</button>)}</div>
-      <form onSubmit={enviar} noValidate>
-        {modo === "criar" && <><Campo rotulo="Nome completo" v={v.nome} set={s("nome")} autoComplete="name" /><Campo rotulo="Telefone / WhatsApp" v={v.tel} set={s("tel")} autoComplete="tel" inputMode="tel" /></>}
-        <Campo rotulo="E-mail" v={v.email} set={s("email")} type="email" autoComplete="email" inputMode="email" />
-        {modo !== "esqueci" && <Campo rotulo={modo === "criar" ? "Senha (10+ caracteres, com letras e números)" : "Senha"} v={v.senha} set={s("senha")} type="password" autoComplete={modo === "criar" ? "new-password" : "current-password"} />}
-        {modo === "entrar" && <button type="button" className="esq" onClick={() => { setModo("esqueci"); setM(null); }}>Esqueci a senha</button>}
-        {modo === "esqueci" && <button type="button" className="esq" onClick={() => { setModo("entrar"); setM(null); }}>← Voltar para entrar</button>}
-        <Msg m={m} /><button className="btn btn--gold btn--block" disabled={busy}>{modo === "criar" ? "Criar conta" : modo === "esqueci" ? "Enviar código" : "Entrar"}</button>
-      </form>
-    </div></div>
+    <div className="auth">
+      <aside className="auth__vis" aria-hidden="true">
+        <img src="/fotos/flamengo-1.webp" alt="" decoding="async" />
+        <div className="auth__vis-c">
+          <span className="logo"><i>MJ</i>STORE</span>
+          <h2>Vista o manto.<br />Acompanhe tudo.</h2>
+          <ul>
+            <li>Pedidos e rastreio em um só lugar</li>
+            <li>1 ponto a cada R$ 1, troque por desconto</li>
+            <li>Endereço salvo, checkout mais rápido</li>
+            <li>Indique amigos e ganhe R$ 20</li>
+          </ul>
+        </div>
+      </aside>
+      <section className="auth__card">
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={modo === "esqueci" ? "e" : "n"} className="auth__head" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: .22 }}>
+            <h1>{cab[0]}</h1><p>{cab[1]}</p>
+          </motion.div>
+        </AnimatePresence>
+        {modo !== "esqueci" && <div className="auth__seg" role="tablist" aria-label="Entrar ou criar conta">
+          {[["entrar", "Entrar"], ["criar", "Criar conta"]].map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={modo === k} onClick={() => trocar(k)}>
+            {modo === k && <motion.span layoutId="auth-pill" className="auth__pill" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}<span>{l}</span></button>)}
+        </div>}
+        <form onSubmit={enviar} noValidate className="auth__f">
+          <AnimatePresence initial={false}>{modo === "criar" && <motion.div key="cr" {...fade} style={{ overflow: "hidden" }}>
+            <Campo rotulo="Nome completo" v={v.nome} set={s("nome")} autoComplete="name" placeholder="Seu nome e sobrenome" />
+            <Campo rotulo="Telefone / WhatsApp" v={v.tel} set={s("tel")} autoComplete="tel" inputMode="tel" placeholder="(11) 90000-0000" />
+          </motion.div>}</AnimatePresence>
+          <Campo rotulo="E-mail" v={v.email} set={s("email")} type="email" autoComplete="email" inputMode="email" placeholder="voce@email.com" />
+          {modo !== "esqueci" && <Campo rotulo="Senha" v={v.senha} set={s("senha")} type="password" autoComplete={modo === "criar" ? "new-password" : "current-password"} placeholder={modo === "criar" ? "Crie uma senha" : "Sua senha"} />}
+          <AnimatePresence initial={false}>{modo === "criar" && <motion.ul key="rg" className="auth__reg" {...fade} aria-label="Requisitos da senha">
+            {regras.map(([t, ok]) => <li key={t} className={ok ? "ok" : ""}><i aria-hidden="true">{ok ? "✓" : ""}</i>{t}</li>)}
+          </motion.ul>}</AnimatePresence>
+          {modo === "entrar" && <button type="button" className="auth__esq" onClick={() => trocar("esqueci")}>Esqueci a senha</button>}
+          <Msg m={m} />
+          <button className="btn btn--gold btn--block auth__go" disabled={busy}>{busy ? "Aguarde…" : modo === "criar" ? "Criar minha conta" : modo === "esqueci" ? "Enviar código" : "Entrar"}</button>
+          {modo === "esqueci" && <button type="button" className="auth__esq auth__esq--c" onClick={() => trocar("entrar")}>← Voltar para entrar</button>}
+        </form>
+        {modo !== "esqueci" && <>
+          <div className="auth__ou"><span>ou</span></div>
+          <Link to="/camisas" className="btn btn--light btn--block">Continuar sem conta</Link>
+        </>}
+        <p className="auth__lgpd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6l7-3Z" /></svg>Seus dados ficam protegidos. Veja a <Link to="/legal/privacidade">política de privacidade</Link>.</p>
+      </section>
+    </div>
   );
 }
 
@@ -78,7 +116,7 @@ function Painel() {
         {sec === "geral" && <div className="acc__g">
           <button className="acc__k acc__k--fid" onClick={() => setSec("fid")}><span>Pontos MjStore</span><b>Ver saldo</b><small>Troque pontos por desconto e indique amigos</small></button>
           <Link to="/pedidos" className="acc__k"><span>Meus pedidos</span><b>{(S.pedidosLocais || []).length}</b><small>Acompanhe status e rastreio</small></Link>
-          <Link to="/camisas" className="acc__k"><span>Favoritas</span><b>{(S.favs || []).length}</b><small>Camisas que você salvou</small></Link>
+          <Link to="/favoritos" className="acc__k"><span>Favoritas</span><b>{(S.favs || []).length}</b><small>Camisas que você salvou</small></Link>
           <button className="acc__k" onClick={() => setSec("ends")}><span>Endereços</span><b>{ends.length}</b><small>Para receber mais rápido</small></button>
           <button className="acc__k" onClick={() => setSec("dados")}><span>Dados pessoais</span><b>{c.nome ? "Completo" : "Falta o nome"}</b><small>Nome e telefone de contato</small></button>
         </div>}
