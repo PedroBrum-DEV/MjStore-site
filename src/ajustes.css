@@ -106,3 +106,11 @@
 .manto__c--esc{background:#fff!important;box-shadow:0 0 0 1px var(--line,#e6e6e6),0 10px 22px -16px rgba(0,0,0,.45)!important}
 .manto__c--esc img{width:62%!important;height:62%!important;object-fit:contain!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.12));transition:transform .3s cubic-bezier(.23,1,.32,1)}
 @media (hover:hover){.manto__i:hover .manto__c--esc img{transform:scale(1.06)}}
+/* a janela da camisa fica dentro da arara: impede que as regras da arara (ul em linha) desmontem a lista do provador */
+.arara .prov .prov__lst{display:grid!important;grid-template-columns:1fr!important;gap:8px!important;width:auto!important}
+.arara .prov .prov__lst li{flex:none!important;width:auto!important;min-width:0}
+/* cabeçalho não muda de altura ao rolar (a mudança de altura fazia a página tremer perto do topo) */
+@media(min-width:701px){.hd.sc .hd__top{height:76px}}
+/* página de detalhes: fotos de modelo vestindo a camisa */
+.gal__main .gal__foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+.gal__th .gal__mini{width:100%;height:100%;object-fit:cover;object-position:50% 20%}

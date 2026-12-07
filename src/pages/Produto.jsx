@@ -30,6 +30,8 @@ export default function Produto() {
   const [costas, setCostas] = useState(false), [z, setZ] = useState(""), [dica, setDica] = useState(""), [foto, setFoto] = useState(0), ref = useRef(null), refAc = useRef(null), fora = useForaDaTela(refAc);
   useEffect(() => { const t = tamLembrado(); setZ(p && t && p.z.includes(t) && !esgotado(p, t) ? t : ""); setDica(""); setFoto(0); if (p) { evento("viu_produto", { produto: p.id }); document.title = `Camisa ${p.n} · MjStore`; } }, [id, !!p]);
   if (!p) return S.catStatus === "carregando" && !S.produtos.length ? <div className="load"><div className="ball" /></div> : <div className="wrap empty page"><h2>Camisa indisponível</h2><p>Esta camisa não está mais disponível.</p><Link className="btn" to="/camisas">Ver todas as camisas</Link></div>;
+  // Fotos de modelo vestindo (atributos.fotos): na página de detalhes elas substituem as fotos da arara, que o cliente já viu.
+  const fotos = Array.isArray(p.fotos) ? p.fotos : [];
   const out = !p.disponivel, pct = Number(S.loja.pix_desconto_pct) || 0, off = pctOff(p), imgs = p.imagens || [];
   const comprar = () => { if (!z) { setDica("Escolha um tamanho para continuar."); toast("Escolha um tamanho"); return; } add(p.id, z); voar(ref.current); setTimeout(() => nav("/carrinho"), 650); };
   const rel = S.produtos.filter((x) => x.id !== p.id && x.disponivel && (x.k === p.k || x.f === p.f)).slice(0, 4);
@@ -40,10 +42,11 @@ export default function Produto() {
         <div className="gal">
           <div className="gal__main" ref={ref} style={{ "--tint": (S.byId[Number(id)]?.c?.[0] && !/^#f|^#e/i.test(S.byId[Number(id)].c[0])) ? `color-mix(in srgb, ${S.byId[Number(id)].c[0]} 20%, #fff)` : undefined }}>
             {off > 0 && <span className="card__tag card__tag--off" style={{ zIndex: 2 }}>-{off}%</span>}
-            {imgs.length === 0 ? <div className="gal__giro"><Giro p={p} costas={costas} /></div> : <Arte p={p} i={foto} />}
+            {fotos.length ? <img className="gal__foto" src={fotos[foto] || fotos[0]} alt={`Camisa ${p.n} vestida, foto ${foto + 1}`} decoding="async" /> : imgs.length === 0 ? <div className="gal__giro"><Giro p={p} costas={costas} /></div> : <Arte p={p} i={foto} />}
             {imgs.length === 0 && <button className="gal__virar" onClick={() => setCostas((c) => !c)} aria-pressed={costas}>{costas ? "Ver frente" : "Ver costas"}</button>}
           </div>
-          {imgs.length > 1 && <div className="gal__th">{imgs.map((_, j) => <button key={j} aria-pressed={j === foto} onClick={() => setFoto(j)} aria-label={`Foto ${j + 1}`}><Arte p={p} i={j} /></button>)}</div>}
+          {fotos.length > 1 && <div className="gal__th">{fotos.map((f, j) => <button key={f} aria-pressed={j === foto} onClick={() => setFoto(j)} aria-label={`Foto ${j + 1}`}><img className="gal__mini" src={f} alt="" loading="lazy" /></button>)}</div>}
+          {!fotos.length && imgs.length > 1 && <div className="gal__th">{imgs.map((_, j) => <button key={j} aria-pressed={j === foto} onClick={() => setFoto(j)} aria-label={`Foto ${j + 1}`}><Arte p={p} i={j} /></button>)}</div>}
         </div>
         <div className="info">
           {p.tag && <div className="tag">{p.tag}</div>}
