@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useLoja, qtdItens, abrirSacola } from "../store.js";
 import { brl, norm } from "../ui.js";
 import Shirt from "../Shirt.jsx";
+import MenuMobile from "./MenuMobile.jsx";
 import Arte from "./Arte.jsx";
 import { buscar, timesQueCasam } from "../busca.js";
 
@@ -19,9 +20,8 @@ const Lupa = () => <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><pat
 
 export default function Header() {
   const S = useLoja(), nav = useNavigate(), loc = useLocation();
-  const [sc, setSc] = useState(false), [q, setQ] = useState(""), [foco, setFoco] = useState(false), [busca, setBusca] = useState(false), [menu, setMenu] = useState(false), [sel, setSel] = useState(-1), [saindo, setSaindo] = useState(false);
-  // Menu do celular: ao fechar, os itens saem antes de o menu sumir.
-  const alternarMenu = () => { if (!menu) { setSaindo(false); setMenu(true); return; } if (saindo) return; setSaindo(true); setTimeout(() => { setMenu(false); setSaindo(false); }, 200); };
+  const [sc, setSc] = useState(false), [q, setQ] = useState(""), [foco, setFoco] = useState(false), [busca, setBusca] = useState(false), [menu, setMenu] = useState(false), [sel, setSel] = useState(-1);
+  const alternarMenu = () => setMenu((m) => !m);
   const ref = useRef(null), [conta, setConta] = useState(false), refConta = useRef(null);
   useEffect(() => { if (!conta) return; const f = (e) => { if (refConta.current && !refConta.current.contains(e.target)) setConta(false); }, k = (e) => e.key === "Escape" && setConta(false); document.addEventListener("pointerdown", f); document.addEventListener("keydown", k); return () => { document.removeEventListener("pointerdown", f); document.removeEventListener("keydown", k); }; }, [conta]);
   // liga a sombra depois de 60 px e só desliga abaixo de 20 px (evita ficar alternando e a tela "tremer")
@@ -38,7 +38,7 @@ export default function Header() {
     <header className={"hd" + (sc ? " sc" : "")}>
       <div className="wrap">
         <div className="hd__top">
-          <button className="ibtn burger" onClick={alternarMenu} aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu}><svg viewBox="0 0 24 24" className={"burger__i" + (menu && !saindo ? " x" : "")}><path className="l1" d="M4 7h16" /><path className="l2" d="M4 12h16" /><path className="l3" d="M4 17h16" /></svg></button>
+          <button className="ibtn burger" onClick={alternarMenu} aria-label={menu ? "Fechar menu" : "Abrir menu"} aria-expanded={menu}><svg viewBox="0 0 24 24" className={"burger__i" + (menu ? " x" : "")}><path className="l1" d="M4 7h16" /><path className="l2" d="M4 12h16" /><path className="l3" d="M4 17h16" /></svg></button>
           <Link to="/" className="logo" aria-label="MjStore, início"><i>MJ</i>STORE</Link>
           <form className={"hd__search" + (busca ? " open" : "")} ref={ref} onSubmit={enviar} role="search">
             <input value={q} onChange={(e) => { setQ(e.target.value); setSel(-1); setFoco(true); }} onFocus={() => setFoco(true)} onKeyDown={tecla} placeholder="Busque por time, seleção ou ano" aria-label="Buscar camisas" autoComplete="off" />
@@ -65,16 +65,12 @@ export default function Header() {
             </Link>
           </div>
         </div>
-        <nav className={"nav" + (menu ? " menu-on" : "") + (saindo ? " menu-sai" : "")} aria-label="Categorias">
+        <nav className="nav" aria-label="Categorias">
           {NAV.map(([to, l, cls]) => { const on = cur === to || (to === "/camisas" && cur === "/camisas"); return (
             <Link key={to} to={to} className={(cls || "") + (on ? " on" : "")}>{l}{on && <motion.span layoutId="nav-ul" className="ul" transition={{ duration: .2, ease: "easeOut" }} />}</Link>); })}
-          <Link to="/quiz" className="so-mob">Qual camisa combina comigo?</Link>
-          <Link to="/comparar" className="so-mob">Comparar camisas</Link>
-          <Link to="/torcida" className="so-mob">Torcida MjStore</Link>
-          <Link to="/conta" className="so-mob">Minha conta</Link>
-          <Link to="/favoritos" className="so-mob">Favoritos</Link>
         </nav>
       </div>
+      <MenuMobile aberto={menu} fechar={() => setMenu(false)} />
     </header>
   );
 }

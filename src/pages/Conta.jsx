@@ -48,7 +48,7 @@ function Entrada() {
   return (
     <div className="auth">
       <aside className="auth__vis" aria-hidden="true">
-        <img src="/fotos/flamengo-1.webp" alt="" decoding="async" />
+        <img src="/arte/login.webp" alt="" decoding="async" fetchpriority="high" />
         <div className="auth__vis-c">
           <span className="logo"><i>MJ</i>STORE</span>
           <h2>Vista o manto.<br />Acompanhe tudo.</h2>
@@ -89,7 +89,7 @@ function Entrada() {
           <div className="auth__ou"><span>ou</span></div>
           <Link to="/camisas" className="btn btn--light btn--block">Continuar sem conta</Link>
         </>}
-        <p className="auth__lgpd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6l7-3Z" /></svg>Seus dados ficam protegidos. Veja a <Link to="/legal/privacidade">política de privacidade</Link>.</p>
+        <p className="auth__lgpd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6l7-3Z" /></svg><span>Seus dados ficam protegidos. Veja a <Link to="/legal/privacidade">política de privacidade</Link>.</span></p>
       </section>
     </div>
   );
