@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useLoja, linhas, subtotal, qtdItens, chg, rm, add, maxDe, aplicarCupom, favoritar } from "../store.js";
+import { useLoja, linhas, subtotal, qtdItens, chg, rm, add, maxDe, aplicarCupom, favoritar, avisar } from "../store.js";
+import { ChamadaKit, KIT } from "../components/Comunidade.jsx";
 import { api } from "../api.js";
 import Arte from "../components/Arte.jsx";
 import Arara from "../components/Arara.jsx";
@@ -31,6 +32,12 @@ export default function Carrinho() {
   };
   // cupom guardado pelo aviso de boas-vindas: aplica sozinho na primeira vez que a sacola é aberta
   useEffect(() => { let c = ""; try { c = localStorage.getItem("mj:cupom") || ""; } catch (e) {} if (c && !S.cp && linhas().length) aplicarCupom(c).then((r) => { if (r && r.ok) { try { localStorage.removeItem("mj:cupom"); } catch (e) {} } }); }, []);
+  // Kit: com 2 camisas ou mais, aplica o KIT10 sozinho (a menos que já haja um cupom de desconto maior)
+  useEffect(() => {
+    const atual = S.cp ? (S.cp.t === "pct" ? Number(S.cp.v) : 0) : 0;
+    if (n >= KIT.min && (!S.cp || (S.cp.code !== KIT.code && S.cp.t === "pct" && atual < KIT.pct))) aplicarCupom(KIT.code);
+    else if (n < KIT.min && S.cp && S.cp.code === KIT.code) { S.cp = null; avisar(); }
+  }, [n]);
   const usarCupom = async (e) => { e.preventDefault(); setMsgCup(await aplicarCupom(cup)); };
   const sugestoes = S.produtos.filter((p) => !ls.some((l) => l.id === p.id)).slice(0, 4);
 
@@ -48,6 +55,7 @@ export default function Carrinho() {
     <div className="wrap cart">
       <nav className="crumbs"><Link to="/">Início</Link> / Sacola</nav>
       <h1>Sacola <span>({n} {n === 1 ? "item" : "itens"})</span></h1>
+      <ChamadaKit n={n} ativo={!!(S.cp && S.cp.code === KIT.code)} />
       <div className="cart__lay">
         <section aria-label="Itens da sacola">
           {AvisoDesf}

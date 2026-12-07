@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import qrcode from "qrcode-generator";
 import { CampoSenha } from "../components/Olho.jsx";
 import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, tokenAdm, urlMidia } from "../api.js";
-import { PREVIA, OFERTAS_URL } from "../config.js";
+import { PREVIA, OFERTAS_URL, EXTRAS_URL, EMPRESA } from "../config.js";
 import { brl, dataHora } from "../ui.js";
 
 // PAINEL DA LOJA. Fala com as rotas /api/admin/* da API. O token fica só na memória; o de renovação é cookie HttpOnly.
@@ -77,6 +77,9 @@ const ICO = {
   caixa: ["M3 8l9-5 9 5v8l-9 5-9-5V8Z", "M3 8l9 5 9-5", "M12 13v8"],
   dinheiro: ["M12 3v18", "M16 7.5c0-1.7-1.8-3-4-3s-4 1.2-4 3 1.6 2.6 4 3 4 1.2 4 3-1.8 3-4 3-4-1.3-4-3"],
   busca: ["M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z", "m20 20-3.5-3.5"],
+  vendas: ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
+  avaliacoes: ["m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z"],
+  etiqueta: ["M3 7h18v13H3zM7 3h10v4H7zM7 12h6M7 16h10"],
   ofertas: ["M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z", "M7.5 7.5h.01"],
 };
 const Esq = ({ n = 4 }) => <div className="ad__skw" aria-busy="true" aria-label="Carregando">{Array.from({ length: n }, (_, i) => <div key={i} className="ad__sk" style={{ width: `${92 - i * 11}%` }} />)}</div>;
@@ -161,6 +164,10 @@ function Pedidos({ falha }) {
             {["aguardando", "pago", "separado"].includes(d.status) && (canc ? <><button className="btn btn--sm" disabled={ocupado} onClick={() => mudar("cancelado")}>Sim, cancelar o pedido</button><button className="btn btn--sm btn--light" onClick={() => setCanc(false)}>Voltar</button></> : <button className="btn btn--sm btn--light" onClick={() => setCanc(true)}>Cancelar pedido</button>)}
           </div>
           {d.status === "enviado" && <div className="adm__rast"><input value={rast} onChange={(e) => setRast(e.target.value)} placeholder="Código de rastreio" aria-label="Código de rastreio" spellCheck={false} /><button className="btn btn--sm btn--light" disabled={ocupado || rast.trim().length < 8} onClick={salvarRast}>Salvar rastreio</button></div>}
+          <div className="adm__extra">
+            <button className="btn btn--sm btn--light" onClick={() => imprimirEtiqueta(d)}><Ic d={ICO.etiqueta} />Imprimir etiqueta</button>
+            {cli && cli.tel && <a className="btn btn--sm btn--light adm__wa" target="_blank" rel="noopener noreferrer" href={linkWhats(d)}>Mensagem no WhatsApp</a>}
+          </div>
           {ok && <div role="status" style={{ fontSize: 13 }}>{ok}</div>}{er && <div className="msg msg--err" role="alert">{er}</div>}
           {(d.historico || []).length > 0 && <details><summary>Histórico</summary><ul>{d.historico.map((h, k) => <li key={k}><span>{stTxt(h.status)}{h.por ? ` · ${h.por}` : ""}</span><b>{dataHora(h.quando)}</b></li>)}</ul></details>}
         </>}
@@ -442,12 +449,128 @@ function Ofertas({ falha }) {
   );
 }
 
+/* ───────── etiqueta de envio e mensagem pronta ───────── */
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function imprimirEtiqueta(d) {
+  const e = d.endereco || {}, c = d.cliente || {}, cep = String(e.cep || "").replace(/(\d{5})(\d{3})/, "$1-$2");
+  const itens = (d.itens || []).map((i) => `${i.qtd}× ${esc(i.nome)} (${esc(i.tamanho)})`).join("<br>");
+  const w = window.open("", "_blank", "width=480,height=720");
+  if (!w) { alert("Libere as janelas pop-up deste site para imprimir a etiqueta."); return; }
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta ${esc(d.id)}</title><style>
+    @page{size:100mm 150mm;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:#000}
+    .et{width:100mm;height:150mm;padding:7mm;display:flex;flex-direction:column;gap:4mm;border:1px dashed #999}
+    .h{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:3mm}.h b{font-size:20px;letter-spacing:-.5px}.h span{font-size:12px}
+    h3{margin:0 0 1.5mm;font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#444}.dest{font-size:15px;line-height:1.35}.dest b{font-size:18px}
+    .cep{font-size:26px;font-weight:bold;letter-spacing:2px;margin-top:2mm}.rem{font-size:11px;line-height:1.35;border-top:1px solid #000;padding-top:3mm}
+    .itens{font-size:10.5px;line-height:1.35;border-top:1px solid #000;padding-top:3mm;margin-top:auto}.ped{font-size:13px;font-weight:bold}
+    @media print{.et{border:0}.np{display:none}}.np{margin:10px;font:14px Arial}
+  </style></head><body>
+    <div class="np"><button onclick="print()">Imprimir</button> · Tamanho 10 × 15 cm (ou imprima numa folha A4 e recorte)</div>
+    <div class="et">
+      <div class="h"><b>MjStore</b><span class="ped">Pedido ${esc(d.id)}</span></div>
+      <div><h3>Destinatário</h3><div class="dest"><b>${esc(c.nome)}</b><br>${esc(e.rua)}, ${esc(e.numero)}${e.comp ? " - " + esc(e.comp) : ""}<br>${esc(e.bairro)}<br>${esc(e.cidade)} / ${esc(e.uf)}${c.tel ? "<br>Tel.: " + esc(c.tel) : ""}</div><div class="cep">CEP ${esc(cep)}</div></div>
+      <div class="rem"><h3>Remetente</h3>${esc(EMPRESA.razao || EMPRESA.fantasia)}${EMPRESA.endereco ? "<br>" + esc(EMPRESA.endereco) : ""}<br>WhatsApp ${esc(EMPRESA.whats)}</div>
+      <div class="itens"><h3>Conteúdo</h3>${itens}</div>
+    </div>
+    <script>setTimeout(function(){print()},400)</script></body></html>`);
+  w.document.close();
+}
+function linkWhats(d) {
+  const c = d.cliente || {}, tel = String(c.tel || "").replace(/\D/g, "").replace(/^55/, ""), nome = String(c.nome || "").split(" ")[0];
+  const url = `https://mjstore-site.vercel.app/pedido/${encodeURIComponent(d.id)}`;
+  const t = {
+    aguardando: `Olá, ${nome}! Aqui é da MjStore. Recebemos o seu pedido ${d.id} (${brl(d.total)}). Assim que fizer o Pix, é só mandar o comprovante aqui que já separamos a sua camisa. ⚽`,
+    pago: `Olá, ${nome}! Seu pagamento do pedido ${d.id} foi confirmado ✅. Já estamos separando a sua camisa. Acompanhe aqui: ${url}`,
+    separado: `Olá, ${nome}! Seu pedido ${d.id} está separado e embalado 📦. Em breve vai para os Correios.`,
+    enviado: `Olá, ${nome}! Seu pedido ${d.id} foi enviado 🚚.${d.rastreio ? ` Código de rastreio: ${d.rastreio}.` : ""} Acompanhe: ${url}`,
+    entregue: `Olá, ${nome}! Vimos que seu pedido ${d.id} foi entregue. Esperamos que tenha gostado! Se puder, deixe sua avaliação com foto na página da camisa. Obrigado pela compra! 💚`,
+    cancelado: `Olá, ${nome}! O pedido ${d.id} foi cancelado por falta de pagamento. Se ainda quiser a camisa, é só fazer um novo pedido no site ou falar com a gente por aqui.`,
+  }[d.status] || `Olá, ${nome}! Sobre o seu pedido ${d.id} na MjStore:`;
+  return `https://wa.me/55${tel}?text=${encodeURIComponent(t)}`;
+}
+
+/* ───────── vendas (relatório) ───────── */
+async function chamarExtras(rota, opts = {}) {
+  if (PREVIA) return rota.startsWith("/admin/relatorio") ? relatorioExemplo() : { avaliacoes: [] };
+  const ir = () => fetch(EXTRAS_URL + rota, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (tokenAdm() || ""), ...(opts.headers || {}) } });
+  let r = await ir();
+  if (r.status === 401 && (await renovarAdm())) r = await ir();
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.erro && j.erro.mensagem) || "Não foi possível carregar.");
+  return j;
+}
+function relatorioExemplo() {
+  const hoje = new Date(); const por_dia = Array.from({ length: 30 }, (_, i) => { const d = new Date(hoje); d.setDate(d.getDate() - 29 + i); const n = Math.max(0, Math.round(3 + 3 * Math.sin(i / 3) + (i % 7 === 5 ? 4 : 0))); return { dia: d.toISOString().slice(0, 10), pedidos: n, receita: n * 224.91 }; });
+  return { por_dia, totais: { receita: por_dia.reduce((a, x) => a + x.receita, 0), pedidos: por_dia.reduce((a, x) => a + x.pedidos, 0), pecas: 140 }, tamanhos: [{ tamanho: "M", qtd: 52 }, { tamanho: "G", qtd: 44 }, { tamanho: "GG", qtd: 25 }, { tamanho: "P", qtd: 19 }], categorias: [{ f: "clu", qtd: 90 }, { f: "sel", qtd: 50 }], semana: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dow: d, pedidos: [8, 12, 14, 13, 15, 22, 18][d] })), cancelados: 3, avisos_estoque: 4, avaliacoes_pendentes: 2 };
+}
+const DOW = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+function Vendas({ falha }) {
+  const [dias, setDias] = useState(30), [r, setR] = useState(null), [er, setEr] = useState(""), [hov, setHov] = useState(-1);
+  useEffect(() => { setR(null); setEr(""); chamarExtras(`/admin/relatorio?dias=${dias}`).then(setR).catch((e) => { setEr(msgErro(e)); falha(e); }); }, [dias]);
+  if (er) return <div className="msg msg--err" role="alert">{er}</div>;
+  const pd = (r && r.por_dia) || [], max = Math.max(1, ...pd.map((x) => Number(x.receita) || 0)), t = (r && r.totais) || {};
+  const tm = (r && r.tamanhos) || [], maxT = Math.max(1, ...tm.map((x) => Number(x.qtd)));
+  const sem = DOW.map((_, i) => Number(((r && r.semana) || []).find((x) => x.dow === i)?.pedidos || 0)), maxS = Math.max(1, ...sem);
+  const cat = (r && r.categorias) || [], totCat = cat.reduce((a, x) => a + Number(x.qtd), 0) || 1;
+  const sel = hov >= 0 ? pd[hov] : null;
+  return (
+    <div className="ad__stack">
+      <div className="opts">{[7, 30, 90].map((d) => <button key={d} className="chip" aria-pressed={dias === d} onClick={() => setDias(d)}>Últimos {d} dias</button>)}</div>
+      <div className="adm__kpi">
+        {[["dinheiro", "Faturamento", brl(t.receita), `${t.pedidos || 0} pedidos pagos`], ["caixa", "Camisas vendidas", t.pecas || 0, "peças"], ["dinheiro", "Ticket médio", brl(t.pedidos ? t.receita / t.pedidos : 0), "por pedido"], ["relogio", "Cancelados", r ? r.cancelados : "–", "sem pagamento no prazo"]].map(([ic, a, b, c]) => <div key={a}><span className="ad__ico"><Ic d={ICO[ic]} /></span><span>{a}</span><b>{r ? b : "…"}</b><small>{c}</small></div>)}
+      </div>
+      <section className="ad__card"><h2>Vendas por dia</h2>
+        {!r ? <Esq n={4} /> : <>
+          <p className="vd__sel">{sel ? <><b>{sel.dia.split("-").reverse().join("/")}</b> · {brl(sel.receita)} · {sel.pedidos} {Number(sel.pedidos) === 1 ? "pedido" : "pedidos"}</> : "Passe o mouse ou toque numa barra para ver o dia."}</p>
+          <div className="vd__g" onMouseLeave={() => setHov(-1)} style={{ "--n": pd.length }}>{pd.map((x, i) => <button key={x.dia} className={"vd__b" + (hov === i ? " on" : "")} onMouseEnter={() => setHov(i)} onFocus={() => setHov(i)} onClick={() => setHov(i)} aria-label={`${x.dia}: ${brl(x.receita)}`}><i style={{ height: `${Math.max(2, (Number(x.receita) / max) * 100)}%` }} /></button>)}</div>
+          <div className="vd__eixo"><span>{pd[0] && pd[0].dia.split("-").reverse().slice(0, 2).join("/")}</span><span>hoje</span></div>
+        </>}
+      </section>
+      <div className="adm__2c">
+        <section className="ad__card"><h2>Tamanhos mais vendidos</h2>
+          {tm.length ? <ol className="ad__rank">{tm.map((x, i) => <li key={x.tamanho}><span className="ad__pos">{x.tamanho}</span><div><b>{x.qtd} un.</b><i style={{ "--w": `${(Number(x.qtd) / maxT) * 100}%` }} /></div></li>)}</ol> : <p className="of__vazio">{r ? "Ainda sem vendas no período." : "…"}</p>}
+          <p className="of__dica" style={{ marginTop: 12 }}>Use para decidir quais tamanhos repor primeiro.</p>
+        </section>
+        <section className="ad__card"><h2>Dias da semana que mais vendem</h2>
+          <div className="vd__sem">{sem.map((v, i) => <div key={i}><i style={{ height: `${Math.max(3, (v / maxS) * 100)}%` }} className={v === maxS && v > 0 ? "top" : ""} /><span>{DOW[i]}</span></div>)}</div>
+          {cat.length > 0 && <p className="of__dica" style={{ marginTop: 12 }}>{cat.map((x) => `${x.f === "sel" ? "Seleções" : x.f === "clu" ? "Clubes" : x.f}: ${Math.round((Number(x.qtd) / totCat) * 100)}%`).join(" · ")}</p>}
+        </section>
+      </div>
+      {r && (r.avisos_estoque > 0 || r.avaliacoes_pendentes > 0) && <div className="msg">{r.avisos_estoque > 0 && <>{r.avisos_estoque} cliente(s) pediram aviso de volta ao estoque: reponha os tamanhos esgotados e eles recebem o e-mail sozinhos. </>}{r.avaliacoes_pendentes > 0 && <>{r.avaliacoes_pendentes} avaliação(ões) esperando aprovação.</>}</div>}
+    </div>
+  );
+}
+
+/* ───────── avaliações (moderação) ───────── */
+function AvaliacoesAdm({ falha }) {
+  const [st, setSt] = useState("pendente"), [l, setL] = useState(null), [er, setEr] = useState(""), [prods, setProds] = useState({});
+  const carregar = useCallback(() => { setL(null); chamarExtras(`/admin/avaliacoes?status=${st}`).then((j) => setL(j.avaliacoes || [])).catch((e) => { setEr(msgErro(e)); falha(e); }); }, [st]);
+  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => { apiAdm.get("/api/admin/produtos").then((ps) => setProds(Object.fromEntries((ps || []).map((p) => [p.id, p.nome])))).catch(() => {}); }, []);
+  const mudar = async (id, status) => { try { await chamarExtras(`/admin/avaliacoes/${id}`, { method: "POST", body: JSON.stringify({ status }) }); setL((x) => x.filter((a) => a.id !== id)); } catch (e) { setEr(msgErro(e)); } };
+  return (
+    <div className="ad__stack">
+      <div className="opts">{[["pendente", "Para aprovar"], ["aprovada", "Aprovadas"], ["recusada", "Recusadas"]].map(([k, t]) => <button key={k} className="chip" aria-pressed={st === k} onClick={() => setSt(k)}>{t}</button>)}</div>
+      {er && <div className="msg msg--err" role="alert">{er}</div>}
+      {!l ? <section className="ad__card"><Esq n={3} /></section> : !l.length ? <section className="ad__card"><p className="of__vazio">{st === "pendente" ? "Nenhuma avaliação esperando aprovação." : "Nada por aqui."}</p></section> :
+        <div className="avadm">{l.map((a) => <section key={a.id} className="ad__card avadm__i">
+          {a.foto && <a href={a.foto} target="_blank" rel="noopener noreferrer"><img src={a.foto} alt="" /></a>}
+          <div><b>{a.nome}</b> <span className="avadm__n">{"★".repeat(a.nota)}{"☆".repeat(5 - a.nota)}</span><small>{prods[a.produto] || "Camisa " + a.produto} · {dataHora(a.criado)}</small>{a.texto && <p>{a.texto}</p>}
+            <div className="avadm__ac">{st !== "aprovada" && <button className="btn btn--sm" onClick={() => mudar(a.id, "aprovada")}>Aprovar</button>}{st !== "recusada" && <button className="btn btn--sm btn--light" onClick={() => mudar(a.id, "recusada")}>Recusar</button>}</div></div>
+        </section>)}</div>}
+      <p className="of__dica">Só as avaliações aprovadas aparecem na página da camisa. Recuse fotos inadequadas ou que não sejam da camisa.</p>
+    </div>
+  );
+}
+
 const ABAS = [
   ["geral", "Visão geral", "Como a loja está indo nos últimos 30 dias"],
   ["pedidos", "Pedidos", "Confira o Pix, separe e envie"],
   ["produtos", "Camisas e estoque", "Preços, tamanhos e o que aparece na loja"],
   ["cupons", "Cupons", "Descontos que você cria para a loja"],
   ["ofertas", "Ofertas", "Camisas em oferta, preço de oferta e prazo"],
+  ["vendas", "Vendas", "Gráfico de vendas, tamanhos e dias que mais vendem"],
+  ["avaliacoes", "Avaliações", "Aprove as avaliações e fotos dos clientes"],
 ];
 export default function Admin() {
   const [pend, setPend] = useState(() => { try { const x = JSON.parse(sessionStorage.getItem("mj:mfa") || "null"); sessionStorage.removeItem("mj:mfa"); return x && x.token ? x : null; } catch (e) { return null; } }), [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
@@ -477,6 +600,8 @@ export default function Admin() {
           {aba === "produtos" && <Produtos falha={falha} />}
           {aba === "cupons" && <Cupons falha={falha} />}
           {aba === "ofertas" && <Ofertas falha={falha} />}
+          {aba === "vendas" && <Vendas falha={falha} />}
+          {aba === "avaliacoes" && <AvaliacoesAdm falha={falha} />}
         </div>
       </div>
       <nav className="ad__tab" aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>

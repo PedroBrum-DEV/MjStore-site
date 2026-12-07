@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Provador from "../components/Provador.jsx";
+import { Avaliacoes, ResumoNota, AvisoEstoque, useAvaliacoes, KIT } from "../components/Comunidade.jsx";
 import { BotaoComparar, SeloLoja } from "./Extras.jsx";
 import { regiao, nomeTime } from "../regioes.js";
 import { Link, useParams, useNavigate } from "react-router-dom";
@@ -30,6 +31,7 @@ function CalcFrete({ p }) {
 export default function Produto() {
   const S = useLoja(), nav = useNavigate(), { id } = useParams(), p = S.byId[Number(id)];
   const [costas, setCostas] = useState(false), [z, setZ] = useState(""), [dica, setDica] = useState(""), [foto, setFoto] = useState(0), ref = useRef(null), refAc = useRef(null), fora = useForaDaTela(refAc);
+  const avs = useAvaliacoes(Number(id));
   useEffect(() => { const t = tamLembrado(); setZ(p && t && p.z.includes(t) && !esgotado(p, t) ? t : ""); setDica(""); setFoto(0); if (p) { evento("viu_produto", { produto: p.id }); document.title = `Camisa ${p.n} · MjStore`; } }, [id, !!p]);
   if (!p) return S.catStatus === "carregando" && !S.produtos.length ? <div className="load"><div className="ball" /></div> : <div className="wrap empty page"><h2>Camisa indisponível</h2><p>Esta camisa não está mais disponível.</p><Link className="btn" to="/camisas">Ver todas as camisas</Link></div>;
   // Fotos de modelo vestindo (atributos.fotos): na página de detalhes elas substituem as fotos da arara, que o cliente já viu.
@@ -56,12 +58,14 @@ export default function Produto() {
         </div>
         <div className="info">
           {p.tag && <div className="tag">{p.tag}</div>}
-          <h1>Camisa {p.n}</h1><p className="sub">{p.s}</p>
+          <h1>Camisa {p.n}</h1><p className="sub">{p.s}</p><ResumoNota lista={avs} />
           <div className="price"><b>{brl(p.p)}</b>{p.o ? <s>{brl(p.o)}</s> : null}</div>
+          <p className="kitline"><b>Leve {KIT.min} e ganhe {KIT.pct}% off</b> · desconto aplicado sozinho na sacola</p>
           {pct > 0 && S.loja.pix && <div className="pixline">{brl(p.p * (1 - pct / 100))} no Pix · {pct}% off</div>}
           <div className="comum">
           <span className="lbl" id="lz">Tamanho</span>
           <div className="sizes" role="group" aria-labelledby="lz">{p.z.map((t) => <button key={t} className="size" disabled={esgotado(p, t)} title={esgotado(p, t) ? "Tamanho esgotado" : undefined} aria-pressed={z === t} onClick={() => { setZ(t); lembrarTam(t); setDica(""); }}>{t}</button>)}</div>
+          <AvisoEstoque p={p} />
           {z && p.est && p.est[z] > 0 && p.est[z] <= 3 && <p className="urg" role="status"><i aria-hidden="true" />{p.est[z] === 1 ? `Última unidade no tamanho ${z}` : `Últimas ${p.est[z]} unidades no tamanho ${z}`}</p>}
           <Provador tamanhos={p.z} escolhido={z} indisponivel={(t) => esgotado(p, t)} onEscolher={(t) => { setZ(t); lembrarTam(t); setDica(""); }} />
           {p.qtd > 0 && p.qtd <= 5 && <p className="low">Últimas {p.qtd} unidades</p>}
@@ -82,6 +86,7 @@ export default function Produto() {
         </div>
       </div>
       <BarraFixa mostrar={fora && !out}><div><small>Camisa {p.n}</small><b>{brl(p.p)}</b></div><button className="btn btn--gold" onClick={comprar}>Adicionar à sacola</button></BarraFixa>
+      <Avaliacoes produto={p.id} lista={avs} />
       {rel.length > 0 && <section style={{ marginTop: 70 }}><Reveal className="sec__h"><h2>Quem levou essa <span>também levou</span></h2></Reveal><Arara itens={rel} /></section>}
     </div>
   );
