@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
+import Confirmar, { IconeSair } from "../components/Confirmar.jsx";
+import { travarRolagem } from "../trava.js";
 import qrcode from "qrcode-generator";
 import { CampoSenha } from "../components/Olho.jsx";
 import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, tokenAdm, urlMidia } from "../api.js";
@@ -82,6 +84,9 @@ const ICO = {
   avaliacoes: ["m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9L12 3Z"],
   etiqueta: ["M3 7h18v13H3zM7 3h10v4H7zM7 12h6M7 16h10"],
   ferramentas: ["M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.400-.6-.6-2.4 2.600-2.6Z"],
+  sair: ["M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3", "M10 17l-5-5 5-5M5 12h11"],
+  loja: ["M3 9l1.5-5h15L21 9", "M4 9v11h16V9", "M3 9h18a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0"],
+  mais: ["M4 6h16M4 12h16M4 18h16"],
   ofertas: ["M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z", "M7.5 7.5h.01"],
 };
 const Esq = ({ n = 4 }) => <div className="ad__skw" aria-busy="true" aria-label="Carregando">{Array.from({ length: n }, (_, i) => <div key={i} className="ad__sk" style={{ width: `${92 - i * 11}%` }} />)}</div>;
@@ -693,6 +698,7 @@ function RecompensasAdm({ falha }) {
   );
 }
 
+const GRUPOS = [["Loja", ["geral", "pedidos", "produtos", "ofertas"]], ["Clientes", ["cupons", "recompensas", "avaliacoes"]], ["Gestão", ["vendas", "ferramentas"]]];
 const ABAS = [
   ["geral", "Visão geral", "Como a loja está indo nos últimos 30 dias"],
   ["pedidos", "Pedidos", "Confira o Pix, separe e envie"],
@@ -706,6 +712,8 @@ const ABAS = [
 ];
 export default function Admin() {
   const [pend, setPend] = useState(() => { try { const x = JSON.parse(sessionStorage.getItem("mj:mfa") || "null"); sessionStorage.removeItem("mj:mfa"); return x && x.token ? x : null; } catch (e) { return null; } }), [est, setEst] = useState("verificando"), [aba, setAbaR] = useState(() => { try { const a = sessionStorage.getItem("mj:aba"); return ["geral", "pedidos", "produtos", "cupons"].includes(a) ? a : "geral"; } catch (e) { return "geral"; } }), [res, setRes] = useState(null), [erRes, setErRes] = useState("");
+  const nav = useNavigate(), [menu, setMenu] = useState(false), [confSair, setConfSair] = useState(false), [saindo, setSaindo] = useState(false);
+  useEffect(() => { if (!menu) return; const soltar = travarRolagem(); const f = (e) => e.key === "Escape" && setMenu(false); document.addEventListener("keydown", f); return () => { soltar(); document.removeEventListener("keydown", f); }; }, [menu]);
   useEffect(() => { document.title = "Painel · MjStore"; let m = document.querySelector('meta[name="robots"]'), novo = false; if (!m) { m = document.createElement("meta"); m.name = "robots"; document.head.appendChild(m); novo = true; } const antes = m.content; m.content = "noindex, nofollow"; return () => { if (novo) m.remove(); else m.content = antes; }; }, []);
   useEffect(() => { if (temAcessoAdm()) { setEst("dentro"); return; } let vivo = true; renovarAdm().then((ok) => vivo && setEst(ok ? "dentro" : "fora")); return () => { vivo = false; }; }, []);
   const setAba = useCallback((k) => { setAbaR(k); try { sessionStorage.setItem("mj:aba", k); } catch (e) {} }, []);
@@ -717,17 +725,31 @@ export default function Admin() {
   // Sem sessão, o painel não se mostra: quem chega pela URL cai na entrada única (/conta). Só aparece o código do autenticador depois da senha.
   if (est === "fora") return pend ? <Login pend={pend} voltar={() => { setPend(null); }} entrou={() => { setPend(null); setAba("geral"); setEst("dentro"); }} /> : <Navigate to="/conta" replace />;
   const pix = res && res.atencao ? res.atencao.pix_para_conferir || 0 : 0, atual = ABAS.find((x) => x[0] === aba);
-  const Nav = ({ k, l }) => <button className={"ad__nv" + (aba === k ? " on" : "")} onClick={() => setAba(k)} aria-current={aba === k ? "page" : undefined}><Ic d={ICO[k]} /><span>{k === "produtos" ? "Camisas" : l}</span>{k === "pedidos" && pix > 0 && <em>{pix}</em>}</button>;
+  const ir = (k) => { setAba(k); setMenu(false); window.scrollTo({ top: 0 }); };
+  const sairPainel = async () => { setSaindo(true); try { await apiAdm.post("/api/auth/sair?tipo=admin", null, { auth: false }); } catch (e) {} setAcessoAdm(null); try { localStorage.removeItem("mj:eq"); } catch (e) {} setSaindo(false); setConfSair(false); nav("/conta", { replace: true }); };
+  const Nav = ({ k, l }) => <button className={"ad__nv" + (aba === k ? " on" : "")} onClick={() => ir(k)} aria-current={aba === k ? "page" : undefined}><Ic d={ICO[k]} /><span>{k === "produtos" ? "Camisas" : l}</span>{k === "pedidos" && pix > 0 && <em>{pix}</em>}</button>;
   return (
-    <div className="ad">
+    <div className="ad ad2">
       <aside className="ad__sb">
-        <div className="ad__logo"><i>MJ</i>STORE</div>
-        <nav aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>
+        <div className="ad__logo"><i>MJ</i>STORE<small>Painel</small></div>
+        <nav aria-label="Seções do painel">{GRUPOS.map(([g, ks]) => <div className="ad__grp" key={g}><span>{g}</span>{ks.map((k) => { const a = ABAS.find((x) => x[0] === k); return <Nav key={k} k={k} l={a[1]} />; })}</div>)}</nav>
+        <div className="ad__sbf">
+          <a className="ad__nv" href="/" target="_blank" rel="noopener noreferrer"><Ic d={ICO.loja} /><span>Ver loja</span></a>
+          <button className="ad__nv ad__nv--sair" onClick={() => setConfSair(true)}><Ic d={ICO.sair} /><span>Sair do painel</span></button>
+        </div>
       </aside>
       <div className="ad__main">
-        <header className="ad__top"><div><h1>{atual[1]}</h1><p>{atual[2]}</p></div>{PREVIA && <span className="ad__prev">Prévia com dados de exemplo</span>}</header>
+        <header className="ad__top">
+          <div className="ad__tt"><span className="ad__crumb">Painel</span><h1>{atual[0] === "produtos" ? "Camisas e estoque" : atual[1]}</h1><p>{atual[2]}</p></div>
+          <div className="ad__ta">{PREVIA && <span className="ad__prev">Prévia</span>}<button className="ad__sairtop" onClick={() => setConfSair(true)}><Ic d={ICO.sair} /><span>Sair</span></button></div>
+        </header>
+        <div className="ad__bar">
+          <div className="ad__logo ad__logo--m"><i>MJ</i></div>
+          <b>{atual[0] === "produtos" ? "Camisas" : atual[1]}</b>
+          <button className="ad__barb" onClick={() => setConfSair(true)} aria-label="Sair do painel"><Ic d={ICO.sair} /></button>
+        </div>
         <div className="ad__body" key={aba}>
-          {aba === "geral" && <Geral ir={setAba} r={res} er={erRes} />}
+          {aba === "geral" && <Geral ir={ir} r={res} er={erRes} />}
           {aba === "pedidos" && <Pedidos falha={falha} />}
           {aba === "produtos" && <Produtos falha={falha} />}
           {aba === "cupons" && <Cupons falha={falha} />}
@@ -738,7 +760,18 @@ export default function Admin() {
           {aba === "recompensas" && <RecompensasAdm falha={falha} />}
         </div>
       </div>
-      <nav className="ad__tab" aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>
+      <nav className="ad__tab" aria-label="Seções do painel">
+        {["geral", "pedidos", "produtos", "cupons"].map((k) => <Nav key={k} k={k} l={k === "geral" ? "Início" : ABAS.find((x) => x[0] === k)[1]} />)}
+        <button className={"ad__nv" + (menu || !["geral", "pedidos", "produtos", "cupons"].includes(aba) ? " on" : "")} onClick={() => setMenu(true)}><Ic d={ICO.mais} /><span>Mais</span></button>
+      </nav>
+      {menu && <div className="ad__sheet" onMouseDown={(e) => { if (e.target === e.currentTarget) setMenu(false); }}>
+        <div className="ad__sheet-in" role="dialog" aria-label="Todas as seções">
+          <i className="ad__grab" aria-hidden="true" />
+          {GRUPOS.map(([g, ks]) => <div className="ad__grp" key={g}><span>{g}</span><div className="ad__sheet-g">{ks.map((k) => { const a = ABAS.find((x) => x[0] === k); return <button key={k} className={"ad__sheet-i" + (aba === k ? " on" : "")} onClick={() => ir(k)}><Ic d={ICO[k]} /><span>{k === "produtos" ? "Camisas" : a[1]}</span></button>; })}</div></div>)}
+          <div className="ad__sheet-f"><a href="/" target="_blank" rel="noopener noreferrer"><Ic d={ICO.loja} />Ver loja</a><button onClick={() => { setMenu(false); setConfSair(true); }}><Ic d={ICO.sair} />Sair do painel</button></div>
+        </div>
+      </div>}
+      <Confirmar aberto={confSair} titulo="Sair do painel?" texto="Você vai precisar entrar de novo com e-mail e senha para mexer na loja." icone={IconeSair} perigo confirmar="Sim, sair" cancelar="Continuar no painel" ocupado={saindo} onConfirmar={sairPainel} onFechar={() => setConfSair(false)} />
     </div>
   );
 }
