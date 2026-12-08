@@ -19,6 +19,7 @@ import Home from "./pages/Home.jsx";
 import Catalogo from "./pages/Catalogo.jsx";
 import Produto from "./pages/Produto.jsx";
 import Checkout from "./pages/Checkout.jsx";
+import Pontos from "./pages/Pontos.jsx";
 import { Pedido, Pedidos, Rastreio } from "./pages/Pedido.jsx";
 import { Conta, Redefinir } from "./pages/Conta.jsx";
 import Cupons from "./pages/Cupons.jsx";
@@ -85,6 +86,7 @@ export default function App() {
           <Route path="/torcida" element={<Torcida />} />
           <Route path="/qualidade" element={<Qualidade />} />
           <Route path="/conta" element={<Conta />} />
+          <Route path="/pontos" element={<Pontos />} />
           <Route path="/redefinir-senha" element={<Redefinir />} />
           <Route path="/legal/:doc" element={<Legal />} />
           <Route path="/admin" element={<Suspense fallback={null}><Admin /></Suspense>} />

@@ -28,7 +28,7 @@ export function useFidelidade() {
   return { d, er, carregar };
 }
 
-export function Fidelidade() {
+export function Fidelidade({ soIndicacao } = {}) {
   const { d, er, carregar } = useFidelidade(), [qtd, setQtd] = useState(100), [busy, setBusy] = useState(false), [novo, setNovo] = useState("");
   if (er) return <div className="msg msg--err" role="alert">{er}</div>;
   if (!d) return <div className="panel"><div className="ball" style={{ margin: "20px auto" }} /></div>;
@@ -39,7 +39,7 @@ export function Fidelidade() {
   const prox = 100 - (saldo % 100);
   return (
     <div className="fid">
-      <section className="panel fid__pts">
+      {!soIndicacao && <section className="panel fid__pts">
         <div className="fid__top"><div className="fid__saldo"><small>Seu saldo</small><b>{saldo.toLocaleString("pt-BR")} <span>pontos</span></b><p>= {brl(Math.floor(saldo / 100) * 10)} em desconto</p></div>
           <div className="fid__regra"><b>Como funciona</b><span>Cada R$ 1 em pedidos pagos vira 1 ponto.</span><span>100 pontos = R$ 10 de desconto.</span><span>O cupom vale por 90 dias.</span></div></div>
         <div className="fid__bar" aria-hidden="true"><i style={{ width: `${((saldo % 100) / 100) * 100}%` }} /></div>
@@ -51,7 +51,7 @@ export function Fidelidade() {
         {novo && <div className="fid__novo" role="status"><span>Seu cupom:</span><b>{novo}</b><button className="btn btn--sm btn--light" onClick={() => copiar(novo, "Cupom copiado")}>Copiar</button><small>Use na sacola. Vale uma vez, por 90 dias.</small></div>}
         {(p.resgates || []).length > 0 && <div className="fid__lista"><b>Cupons gerados</b>{p.resgates.map((r) => <div key={r.cupom}><span><code>{r.cupom}</code> · {brl(r.pontos / 10)}</span><small>{r.usado ? "usado" : <button className="fid__cp" onClick={() => copiar(r.cupom, "Cupom copiado")}>copiar</button>}</small></div>)}</div>}
         {(p.historico || []).length > 0 && <details className="fid__hist"><summary>Pontos ganhos ({p.ganhos})</summary>{p.historico.map((h) => <div key={h.pedido}><span>Pedido {h.pedido}</span><small>+{h.pontos} · {dt(h.quando)}</small></div>)}</details>}
-      </section>
+      </section>}
       <section className="panel fid__ind">
         <h2>Indique um amigo</h2>
         <p>Seu amigo ganha <b>10% de desconto</b> com o seu cupom. Quando o pedido dele for pago, você ganha <b>R$ 20</b> para a próxima camisa.</p>

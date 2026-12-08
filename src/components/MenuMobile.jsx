@@ -42,6 +42,7 @@ export default function MenuMobile({ aberto, fechar }) {
     ["/pedidos", "Meus pedidos", I.ped],
     ["/rastreio", "Rastrear pedido", I.rast],
     cliente && ["/cupons", "Meus cupons", I.cup],
+    ["/pontos", "Resgatar pontos", "M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21l1.4-7L2 9.3l7-.8z"],
     ["/quiz", "Qual camisa combina comigo?", I.quiz],
     ["/comparar", "Comparar camisas", I.cmp],
     ["/torcida", "Torcida MjStore", I.torc],
