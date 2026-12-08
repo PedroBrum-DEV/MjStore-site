@@ -390,3 +390,73 @@ body.mm-on{overflow:hidden;touch-action:none}
   .auth__vis ul{margin:0;padding:0}
   .auth__card{width:min(600px,100% - 40px);margin:-28px auto 0;border-radius:24px;padding:32px 32px 28px;box-shadow:0 20px 50px -30px rgba(0,0,0,.35)}
 }
+
+/* ═════════ pagamento InfinitePay ═════════ */
+.paym{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.paym>div{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:2px}
+.paym b{font-size:15px}.paym span{font-size:13px;color:var(--ink3)}
+.sum__cartao{display:flex;justify-content:space-between;font-size:13.5px;color:var(--ink3);margin-top:-4px}
+.ipbox{border-radius:20px;border:1.5px solid var(--line);padding:20px;margin:18px 0;background:#fff;box-shadow:0 18px 40px -28px rgba(0,0,0,.35)}
+.ipbox__h{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.ipbox__h b{display:block;font-size:18px}.ipbox__h small{color:var(--ink3)}
+.ipbox__lock{width:42px;height:42px;border-radius:50%;background:#111;display:grid;place-items:center;flex:none}
+.ipbox__lock svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.ipbox__op{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ipbox__op>div{background:var(--soft);border-radius:14px;padding:12px 14px;display:grid;gap:2px}
+.ipbox__op span{font-size:13px;font-weight:600;color:var(--ink2)}.ipbox__op b{font:800 22px var(--b)}.ipbox__op small{color:var(--ink3);font-size:12.5px}
+.ipbox__go{height:54px;font-size:16px;display:flex;align-items:center;justify-content:center}
+.ipbox__f{font-size:13px;color:var(--ink3);margin-top:12px}
+@media (max-width:520px){.paym,.ipbox__op{grid-template-columns:1fr}}
+
+/* ───── escolha de pagamento (Pix / cartão) ───── */
+.pg{margin-top:4px}
+.pg__ops{display:grid;gap:10px}
+.pgop{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;background:#fff;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .2s;font:inherit;color:inherit}
+.pgop:hover{border-color:#cfcabd}
+.pgop.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.pgop__r{width:20px;height:20px;border-radius:50%;border:2px solid #bdb8aa;position:relative;transition:border-color .2s}
+.pgop.on .pgop__r{border-color:var(--ink)}
+.pgop.on .pgop__r::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--ink);animation:pgPop .25s ease}
+@keyframes pgPop{from{transform:scale(0)}to{transform:scale(1)}}
+.pgop__i{width:40px;height:40px;border-radius:12px;background:var(--soft);display:grid;place-items:center}
+.pgop__i svg{width:22px;height:22px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.pgop.on .pgop__i{background:var(--gold)}
+.pgop__t b{display:block;font-size:15.5px}.pgop__t small{display:block;font-size:13px;color:var(--ink3);margin-top:2px}
+.pgop em{font:800 16px var(--b);font-style:normal;white-space:nowrap}
+.pg__det{overflow:hidden}
+.pg__info{display:grid;gap:3px;font-size:13.5px;color:var(--ink2);line-height:1.45}.pg__info b{color:var(--ink);font-size:14.5px}
+.pg__pix{display:flex;gap:16px;align-items:center;padding:16px 2px 4px}
+.pg__qr{width:74px;height:74px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;padding:7px;border-radius:12px;background:#fff;border:1.5px solid var(--line)}
+.pg__qr i{background:var(--ink);border-radius:2px;animation:pgQr 1.8s ease-in-out infinite}
+.pg__qr i:nth-child(3n){animation-direction:reverse}
+@keyframes pgQr{0%,100%{opacity:1}50%{opacity:.15}}
+.pg__seg{display:flex;gap:8px;align-items:flex-start;margin-top:14px}.pg__seg svg{width:16px;height:16px;flex:none;margin-top:2px;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round}
+.sum__pix span:last-child{color:var(--ok);font-weight:700}
+
+/* cartão ilustrativo: troca de bandeira e cor em sequência */
+.cc{perspective:900px;padding:18px 0 14px;display:flex;justify-content:center}
+.cc__f{position:relative;width:min(330px,100%);aspect-ratio:1.586;border-radius:18px;color:#fff;overflow:hidden;box-shadow:0 24px 40px -22px rgba(0,0,0,.6);animation:ccFlut 6s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes ccFlut{0%,100%{transform:rotateX(6deg) rotateY(-10deg)}50%{transform:rotateX(-4deg) rotateY(10deg)}}
+.cc__brilho{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.22) 50%,transparent 60%);animation:ccBrilho 3.2s ease-in-out infinite}
+@keyframes ccBrilho{from{transform:translateX(-35%)}to{transform:translateX(35%)}}
+.cc__chip{position:absolute;left:8%;top:30%;width:15%;aspect-ratio:1.3;border-radius:6px;background:linear-gradient(135deg,#f6d77a,#b8913a);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.cc__wifi{position:absolute;left:26%;top:31%;width:9%}.cc__wifi svg{width:100%;fill:none;stroke:rgba(255,255,255,.8);stroke-width:2;stroke-linecap:round}
+.cc__num{position:absolute;left:8%;top:56%;font:600 clamp(14px,4.6vw,19px) var(--m,monospace);letter-spacing:2px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.cc__nome{position:absolute;left:8%;bottom:10%;font-size:12px;letter-spacing:1.5px;opacity:.9;max-width:58%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cc__val{position:absolute;left:66%;bottom:10%;font-size:12px;letter-spacing:1px;opacity:.8}
+.cc__marca{position:absolute;right:7%;top:9%;height:28px;display:flex;align-items:center}
+.cc__bn{font:900 22px/1 var(--b);letter-spacing:.5px}
+.cc__bn--visa{font-style:italic;font-size:26px}
+.cc__bn--elo{font-size:28px;text-transform:lowercase}
+.cc__bn--amex{font-size:16px;border:2px solid #fff;padding:4px 6px;border-radius:4px}
+.cc__bn--hiper{font-size:17px;font-style:italic}
+.cc__mc{display:flex}.cc__mc i{width:30px;height:30px;border-radius:50%;background:#eb001b;display:block}.cc__mc i+i{background:#f79e1b;margin-left:-12px;mix-blend-mode:screen;opacity:.95}
+
+/* página do pedido: troca Pix ↔ cartão */
+.ipbox__m{background:var(--soft);border-radius:14px;padding:12px 14px;display:grid;gap:2px;text-align:left;border:2px solid transparent;cursor:pointer;font:inherit;color:inherit;transition:border-color .2s,background .2s}
+.ipbox__m.on{border-color:var(--ink);background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.08)}
+.ipbox__m:disabled{cursor:wait;opacity:.7}
+@media (max-width:520px){.pgop{grid-template-columns:auto auto 1fr;padding:12px}.pgop em{grid-column:3;justify-self:start;font-size:15px;margin-top:-6px}.pgop__r{grid-row:span 2}.pgop__i{grid-row:span 2}}
+@media (prefers-reduced-motion:reduce){.cc__f,.cc__brilho,.pg__qr i{animation:none}}
+.pgop .pgop__i svg,.pgop .pgop__i svg *{fill:none!important;stroke:#111!important}
+.pgop.on .pgop__i{background:#111!important}.pgop.on .pgop__i svg,.pgop.on .pgop__i svg *{stroke:#fff!important}

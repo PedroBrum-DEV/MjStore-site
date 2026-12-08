@@ -140,7 +140,7 @@ export function EmAlta() {
 const FAQ = [
   ["prazo", "Qual o prazo de entrega?", "Postamos em até 1 dia útil depois que o Pix é confirmado. Pelos Correios, o PAC leva em média de 5 a 9 dias úteis e o SEDEX de 2 a 4. Na página de cada camisa você vê a data estimada para o seu CEP."],
   ["tamanho", "Qual tamanho escolher?", "Na página da camisa tem o provador: você informa altura e peso e mostramos qual tamanho fica justo, ideal ou largo. A tabela de medidas fica logo abaixo, em \"Guia de tamanhos\"."],
-  ["pix", "Como funciona o pagamento?", "O pagamento é por Pix (com desconto). Depois de gerar o código, envie o comprovante no nosso WhatsApp. Sem comprovante o pedido não é confirmado e é cancelado automaticamente."],
+  ["pix", "Como funciona o pagamento?", "Você escolhe Pix (com desconto) ou cartão de crédito em até 12x, na página segura da InfinitePay. Assim que o pagamento é aprovado, o pedido é confirmado sozinho: não precisa mandar comprovante. Não trabalhamos com boleto."],
   ["troca", "Posso trocar?", "Sim, em até 7 dias após o recebimento, com a camisa sem uso e com etiqueta. É só chamar no WhatsApp com o número do pedido."],
   ["rastreio", "Onde está meu pedido?", "Você acompanha em \"Rastrear pedido\", no rodapé, ou em Minha conta > Meus pedidos. Quando enviamos, o código de rastreio aparece lá e chega por e-mail."],
   ["original", "Qual a qualidade da camisa?", "Modelo torcedor, temporada 26/27 (seleções 2026), com escudo e detalhes bem acabados. Veja como conferimos cada peça na página \"Como garantimos a qualidade\"."],

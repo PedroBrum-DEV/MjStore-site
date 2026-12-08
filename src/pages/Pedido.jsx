@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import qrcode from "qrcode-generator";
 import { useLoja, STATUS, stTxt, tokenLocal, lembrarPedido, toast } from "../store.js";
 import { api } from "../api.js";
 import { brl, dataHora } from "../ui.js";
 import { WHATS_NUM } from "../config.js";
 
 const CORREIOS = "https://rastreamento.correios.com.br/app/index.php";
-const qrSvg = (txt) => { try { const q = qrcode(0, "M"); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) { return ""; } };
 
 async function buscar(S, id, tokenUrl) {
   const tk = tokenUrl || tokenLocal(id);
@@ -25,50 +23,54 @@ function Relogio({ ate }) {
 
 export function Pedido() {
   const S = useLoja(), { id: raw } = useParams(), id = decodeURIComponent(raw), [sp] = useSearchParams(), nav = useNavigate(), [novo] = useState(() => !!sp.get("token"));
-  const [p, setP] = useState(null), [tk, setTk] = useState(""), [er, setEr] = useState(""), [info, setInfo] = useState(null), [ev, setEv] = useState([]), [copiado, setCopiado] = useState(false), pRef = useRef(null);
+  const [p, setP] = useState(null), [tk, setTk] = useState(""), [er, setEr] = useState(""), [info, setInfo] = useState(null), [ev, setEv] = useState([]), [troca, setTroca] = useState(""), pRef = useRef(null);
   useEffect(() => { document.title = `Pedido ${id} · MjStore`; let vivo = true; buscar(S, id, sp.get("token")).then((r) => { if (vivo) { setP(r.p); setTk(r.tk || r.p.token || ""); const t = sp.get("token"); if (t) { lembrarPedido(id, t); nav(`/pedido/${encodeURIComponent(id)}`, { replace: true }); } } }).catch((e) => vivo && setEr(e.message)); return () => { vivo = false; }; }, [id, S.sessao.pronta]);
   pRef.current = p;
+  // Volta da InfinitePay: confere o pagamento na hora (o aviso da InfinitePay também confirma sozinho, em segundos).
+  const [volta] = useState(() => ({ ok: sp.get("retorno") === "infinitepay" && !!sp.get("transaction_nsu") && !!sp.get("slug"), tx: sp.get("transaction_nsu"), slug: sp.get("slug") }));
+  const conferido = useRef(false);
+  useEffect(() => {
+    if (!p || !volta.ok || conferido.current || p.status !== "aguardando" || !tk) return; conferido.current = true;
+    api.post(`/api/pedidos/${encodeURIComponent(p.id)}/infinitepay`, { transaction_nsu: volta.tx, slug: volta.slug }, { auth: false, headers: { "X-Pedido-Token": tk } })
+      .then((r) => { if (r.pedido) setP(r.pedido); if (r.pago) toast("Pagamento confirmado!"); else setInfo({ ok: true, m: "Estamos aguardando a confirmação da InfinitePay. Esta página atualiza sozinha." }); })
+      .catch(() => setInfo({ ok: true, m: "Estamos aguardando a confirmação da InfinitePay. Esta página atualiza sozinha." }));
+  }, [p && p.id, tk]);
+  const ipInfo = (p && p.pagamento_info) || {}, metodo = ipInfo.metodo === "cartao" ? "cartao" : "pix";
+  // Troca Pix ↔ cartão: a loja gera o link da InfinitePay só com a forma escolhida.
+  const trocar = async (m, forcar) => {
+    if (!p || (!forcar && m === metodo && ipInfo.link)) return; setTroca(m); setInfo(null);
+    try { const n = await api.post(`/api/pedidos/${encodeURIComponent(p.id)}/pagamento`, { metodo: m }, { auth: false, headers: tk ? { "X-Pedido-Token": tk } : {} }); setP(n); }
+    catch (x) { setInfo({ ok: false, m: x.message || "Não conseguimos abrir o pagamento agora. Tente de novo em instantes." }); }
+    setTroca("");
+  };
+  const formaPaga = ipInfo.forma === "pix" ? "Pix" : ipInfo.forma === "credit_card" ? `Cartão${ipInfo.parcelas > 1 ? ` em ${ipInfo.parcelas}x` : ""}` : null;
   useEffect(() => { if (!p || p.status !== "aguardando") return; const i = setInterval(async () => { try { const n = await buscar(S, id, tk); if (n.p.status !== pRef.current.status) { setP(n.p); toast("Pagamento confirmado!"); } } catch (e) {} }, 10000); return () => clearInterval(i); }, [p && p.status, tk]);
   useEffect(() => { if (!p || !p.rastreio) return; api.get(`/api/pedidos/${encodeURIComponent(p.id)}/rastreio`, { auth: false, headers: tk ? { "X-Pedido-Token": tk } : {} }).then((x) => setEv((x.rastreio || {}).eventos || [])).catch(() => {}); }, [p && p.rastreio]);
-  const copia = p && p.pagamento_info && p.pagamento_info.copia_e_cola;
-  const qr = useMemo(() => (copia ? qrSvg(copia) : ""), [copia]);
   if (er) return <div className="wrap page empty"><h2>Pedido não encontrado</h2><p>{er}</p><Link className="btn" to="/pedidos">Meus pedidos</Link></div>;
   if (!p) return <div className="load"><div className="ball" /></div>;
   const idx = STATUS.findIndex((x) => x[0] === p.status), canc = p.status === "cancelado", c = p.calculo || {}, e = p.endereco || {}, ag = p.status === "aguardando";
-  const copiar = async () => { try { await navigator.clipboard.writeText(copia); setCopiado(true); toast("Código Pix copiado"); } catch (x) { toast("Selecione o código e copie"); } };
-  const paguei = async () => { try { await api.post(`/api/pedidos/${encodeURIComponent(p.id)}/comprovante`, null, { auth: false, headers: tk ? { "X-Pedido-Token": tk } : {} }); setInfo({ ok: true, m: "Avisamos a loja. Ela confere o Pix e confirma com você." }); setP({ ...p, pix_informado: true }); } catch (x) { setInfo({ ok: false, m: x.message }); } };
   return (
     <div className="wrap page"><div className="narrow">
-      <div className="page__h"><h1>Pedido {p.id}</h1><p>{dataHora(p.criado)} · Pix</p></div>
+      <div className="page__h"><h1>Pedido {p.id}</h1><p>{dataHora(p.criado)} · {formaPaga || (ipInfo.metodo === "cartao" ? "Cartão de crédito" : ipInfo.metodo === "pix" ? "Pix" : "Pix ou cartão")}</p></div>
       {canc && <div className="msg msg--err"><b>Pedido cancelado.</b></div>}
-      {ag && novo && <p className="fim__l">Pedido recebido. Falta só pagar o Pix.</p>}
-      {p.status === "pago" && <div className="fim" role="status"><b>Pagamento confirmado. Obrigado pela compra!</b><span>Agora separamos e enviamos a sua camisa. O código de rastreio chega por e-mail e aparece aqui.</span><Link className="btn btn--sm btn--light" to="/camisas">Continuar comprando</Link></div>}
-      {p.status === "entregue" && <div className="fim" role="status"><b>Sua camisa chegou!</b><span>Mande uma foto vestindo a camisa para a gente.</span><a className="btn btn--sm" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(`Oi! Chegou o pedido ${p.id}.`)}`}>Falar com a loja</a></div>}
-      {ag && copia && (
-        <motion.div className="pixbox" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="qr" dangerouslySetInnerHTML={{ __html: qr }} />
-          <div><h2>Pague {brl(p.total)} com Pix</h2><p>Abra o app do seu banco e escolha pagar com QR Code ou Pix copia e cola.</p>
-            {p.expira_em && <Relogio ate={p.expira_em} />}
-            <div className="code">{copia}</div>
-            <button className="btn btn--sm btn--gold" onClick={copiar}>{copiado ? "Código copiado ✓" : "Copiar código Pix"}</button>
-            <div className="comp" role="alert">
-              <b className="comp__t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.01" /></svg>Importante: envie o comprovante</b>
-              <p>Depois de pagar, envie o <b>comprovante do Pix no nosso WhatsApp</b>, informando o número do pedido <b>{p.id}</b>.</p>
-              <p className="comp__f"><b>Sem o comprovante no WhatsApp, o pedido não será computado e será cancelado automaticamente{p.expira_em ? <> em <b>{dataHora(p.expira_em)}</b></> : null}.</b></p>
-              <a className="comp__btn" target="_blank" rel="noopener noreferrer" onClick={() => { if (!p.pix_informado) paguei(); }} href={`https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(`Olá! Paguei o pedido ${p.id} por Pix (${brl(p.total)}). Segue o comprovante:`)}`}>
-                <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16.04 3C8.86 3 3.03 8.82 3.03 15.99c0 2.29.6 4.53 1.74 6.5L3 29l6.68-1.75a13 13 0 0 0 6.36 1.62c7.17 0 13-5.82 13-12.99A12.9 12.9 0 0 0 16.04 3Zm5.93 15.59c-.33-.16-1.93-.95-2.23-1.06-.3-.11-.52-.16-.73.17-.22.32-.84 1.05-1.03 1.27-.19.21-.38.24-.7.08-.33-.16-1.38-.51-2.62-1.62a9.84 9.84 0 0 1-1.82-2.26c-.19-.32-.02-.5.14-.66.15-.15.33-.38.49-.57.16-.19.21-.32.32-.54.11-.21.06-.4-.03-.57-.08-.16-.73-1.76-1-2.41-.26-.63-.53-.55-.73-.56h-.62c-.22 0-.57.08-.87.4-.3.33-1.14 1.12-1.14 2.72s1.17 3.15 1.33 3.37c.16.21 2.3 3.5 5.56 4.91 2.72 1.17 3.27.94 3.86.88.63-.09 1.93-.79 2.2-1.55.27-.76.27-1.42.19-1.55-.08-.14-.3-.22-.62-.38Z" /></svg>
-                <span>Envie o comprovante no privado<small>para que possamos fazer o envio</small></span>
-              </a>
-              {p.pix_informado && <p className="comp__ok">✓ Você já abriu o WhatsApp para enviar. Se ainda não mandou o comprovante, toque no botão de novo.</p>}
-            </div>
-            <p style={{ fontSize: 13, marginTop: 12 }}>Assim que a loja confere o comprovante, o pedido é confirmado. Esta página atualiza sozinha.</p></div>
+      {ag && (
+        <motion.div className="ipbox" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="ipbox__h"><span className="ipbox__lock" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3" /></svg></span><div><b>Falta só pagar</b><small>Pagamento seguro pela InfinitePay</small></div></div>
+          <div className="ipbox__op" role="radiogroup" aria-label="Forma de pagamento">
+            {[["pix", "Pix", p.calculo && p.calculo.total_pix != null ? p.calculo.total_pix : p.total, `${S.loja.pix_desconto_pct || 10}% de desconto · aprovação na hora`], ["cartao", "Cartão de crédito", p.total, `em até 12x de ${brl(Number(p.total) / 12)}`]].map(([m, t, v, sub]) =>
+              <button type="button" role="radio" aria-checked={metodo === m} key={m} className={"ipbox__m" + (metodo === m ? " on" : "")} disabled={!!troca} onClick={() => trocar(m)}><span>{t}</span><b>{brl(v)}</b><small>{sub}</small></button>)}
+          </div>
+          {troca ? <button className="btn btn--gold btn--block ipbox__go" disabled>Preparando o pagamento…</button>
+            : ipInfo.link ? <a className="btn btn--gold btn--block ipbox__go" href={ipInfo.link}>{metodo === "cartao" ? "Pagar com cartão" : "Pagar com Pix"}</a>
+            : <button className="btn btn--gold btn--block ipbox__go" onClick={() => trocar(metodo, true)}>Abrir o pagamento</button>}
+          <p className="ipbox__f">O pedido é confirmado sozinho assim que o pagamento é aprovado, sem precisar mandar comprovante.{p.expira_em ? <> Se não for pago até <b>{dataHora(p.expira_em)}</b>, ele é cancelado.</> : null}</p>
         </motion.div>)}
       {info && <div className={"msg " + (info.ok ? "msg--ok" : "msg--err")} role="status">{info.m}</div>}
       {!canc && <ol className="steps"><motion.div className="steps__fill" initial={{ height: 0 }} animate={{ height: `${Math.max(0, idx) * (100 / (STATUS.length - 1)) * .86}%` }} transition={{ duration: 1, ease: [.2, .8, .2, 1] }} />
         {STATUS.map(([k, l], i) => { const h = (p.historico || []).find((x) => x.status === k); return <li key={k} className={i <= idx ? "on" : ""}><span>{l}</span>{h && <small>{dataHora(h.quando)}</small>}</li>; })}</ol>}
       <div className="panel"><h2>Itens</h2>
-        {(p.itens || []).map((x, i) => <div className="row" key={i} style={{ padding: "4px 0" }}><span>{x.qtd}x Camisa {x.nome} ({x.tamanho})</span><span>{brl(x.preco_unit * x.qtd)}</span></div>)}
-        <div className="sum"><div><span>Subtotal</span><span>{brl(c.subtotal)}</span></div>{Number(c.desconto_pix) > 0 && <div><span>Desconto no Pix</span><span>-{brl(c.desconto_pix)}</span></div>}{Number(c.desconto_cupom) > 0 && <div><span>Cupom {p.cupom || ""}</span><span>-{brl(c.desconto_cupom)}</span></div>}<div><span>Frete {(p.frete || {}).nome || ""}</span><span>{Number(c.frete) ? brl(c.frete) : "Grátis"}</span></div><div className="tot"><span>Total</span><span>{brl(p.total)}</span></div></div></div>
+        {(p.itens || []).map((x, i) => <div className="row" key={i} style={{ padding: "4px 0" }}><span>{x.qtd}x {/^Conjunto/.test(x.nome || "") ? x.nome : `Camisa ${x.nome}`} ({x.tamanho})</span><span>{brl(x.preco_unit * x.qtd)}</span></div>)}
+        <div className="sum"><div><span>Subtotal</span><span>{brl(c.subtotal)}</span></div>{ipInfo.forma === "pix" && ipInfo.valor_pago != null && Number(c.total) > Number(p.total) && <div><span>Desconto no Pix</span><span>-{brl(Number(c.total) - Number(p.total))}</span></div>}{Number(c.desconto_cupom) > 0 && <div><span>Cupom {p.cupom || ""}</span><span>-{brl(c.desconto_cupom)}</span></div>}<div><span>Frete {(p.frete || {}).nome || ""}</span><span>{Number(c.frete) ? brl(c.frete) : "Grátis"}</span></div><div className="tot"><span>Total</span><span>{brl(p.total)}</span></div></div></div>
       <div className="panel"><h2>Entrega</h2><p style={{ lineHeight: 1.7 }}>{(p.cliente || {}).nome}<br />{e.rua}, {e.numero}{e.comp ? " - " + e.comp : ""}<br />{e.bairro} · {e.cidade}/{e.uf} · CEP {String(e.cep || "").replace(/(\d{5})(\d{3})/, "$1-$2")}</p>
         {p.frete && <p style={{ color: "var(--ink3)", marginTop: 8 }}>{p.frete.nome}: prazo estimado de {p.frete.prazo}, a partir da confirmação do pagamento.</p>}</div>
       <div className="panel"><h2>Rastreio</h2>

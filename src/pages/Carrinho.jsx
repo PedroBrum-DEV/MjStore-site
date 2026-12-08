@@ -5,7 +5,7 @@ import { ChamadaKit, KIT } from "../components/Comunidade.jsx";
 import { api } from "../api.js";
 import Arte from "../components/Arte.jsx";
 import Arara from "../components/Arara.jsx";
-import { brl, fmtCep, cepValido, soDigitos } from "../ui.js";
+import { nomeProduto, brl, fmtCep, cepValido, soDigitos } from "../ui.js";
 import { useForaDaTela, BarraFixa } from "../components/Fixa.jsx";
 
 export default function Carrinho() {
@@ -65,7 +65,7 @@ export default function Carrinho() {
               <li key={l.id + l.size} className="citem">
                 <Link to={`/produto/${p.id}`} className="citem__pic"><Arte p={p} /></Link>
                 <div className="citem__i">
-                  <Link to={`/produto/${p.id}`} className="citem__n">Camisa {p.n}</Link>
+                  <Link to={`/produto/${p.id}`} className="citem__n">{nomeProduto(p)}</Link>
                   <div className="citem__m">Tamanho {l.size}</div>
                   <div className="citem__m">{brl(p.p)} cada</div>
                   <div className="citem__a">
@@ -101,7 +101,7 @@ export default function Carrinho() {
             <div><input id="cup-c" value={cup} onChange={(e) => setCup(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Código" /><button className="btn btn--sm btn--light">Aplicar</button></div>
             {msgCup && <div className={"msg " + (msgCup.ok ? "msg--ok" : "msg--err")}>{msgCup.ok ? "Cupom aplicado." : msgCup.m}</div>}
           </form></details>
-          <ul className="resumo__b"><li>Pague com Pix: QR Code ou copia e cola</li><li>Troca em 7 dias, pelo WhatsApp</li><li>Pedido acompanhado pelo site</li></ul>
+          <ul className="resumo__b"><li>Pix com desconto ou cartão em até 12x</li><li>Troca em 7 dias, pelo WhatsApp</li><li>Pedido acompanhado pelo site</li></ul>
         </aside>
       </div>
       <BarraFixa mostrar={fora}><div><small>Total</small><b>{brl(total)}</b></div><button className="btn" onClick={() => nav("/sacola")}>Finalizar compra</button></BarraFixa>

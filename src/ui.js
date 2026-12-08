@@ -23,3 +23,6 @@ export const ano = (nome) => { const m = /(19|20)\d\d/.exec(nome || ""); return 
 export const decada = (nome) => { const a = ano(nome); return a ? Math.floor(a / 10) * 10 : null; };
 export const pctOff = (p) => (p.o && p.o > p.p ? Math.round((1 - p.p / p.o) * 100) : 0);
 export const parcela = (v, n = 6) => brl(v / n);
+
+// Nome exibido do produto: camisas ganham "Camisa" na frente; conjuntos já têm o tipo no nome.
+export const nomeProduto = (p) => (p && p.f === "con" ? p.n : `Camisa ${p ? p.n : ""}`);

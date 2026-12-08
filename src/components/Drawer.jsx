@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Arte from "./Arte.jsx";
 import { useLoja, linhas, subtotal, chg, rm, fecharSacola } from "../store.js";
-import { brl } from "../ui.js";
+import { nomeProduto, brl } from "../ui.js";
 
 export default function Drawer() {
   const S = useLoja(), nav = useNavigate(), ls = linhas(), sub = subtotal(), min = Number(S.loja.frete_gratis_minimo) || 399, falta = Math.max(0, min - sub), pct = Math.min(100, (sub / min) * 100);
@@ -20,7 +20,7 @@ export default function Drawer() {
               <AnimatePresence initial={false}>{ls.map((l) => { const p = S.byId[l.id]; return (
                 <motion.div key={l.id + l.size} layout className="line" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                   <div className="line__pic"><Arte p={p} /></div>
-                  <div><div className="line__n">Camisa {p.n}</div><div className="line__m">Tam. {l.size}</div>
+                  <div><div className="line__n">{nomeProduto(p)}</div><div className="line__m">Tam. {l.size}</div>
                     <div className="qty"><button onClick={() => chg(l.id, l.size, -1)} aria-label="Diminuir">−</button><span>{l.q}</span><button onClick={() => chg(l.id, l.size, 1)} aria-label="Aumentar">+</button></div><br />
                     <button className="line__x" onClick={() => rm(l.id, l.size)}>Remover</button></div>
                   <b>{brl(p.p * l.q)}</b>

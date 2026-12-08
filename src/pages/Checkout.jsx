@@ -4,12 +4,15 @@ import { useLoja, linhas, subtotal, rm, limparSacola, aplicarCupom, lembrarPedid
 import { api } from "../api.js";
 import { salvarCarrinho } from "../engaja.js";
 import Arte from "../components/Arte.jsx";
-import { brl, soDigitos, cepValido, fmtCep, fmtTel, telDigitos, emailOk, aleatorio } from "../ui.js";
+import EscolhaPagamento from "../components/EscolhaPagamento.jsx";
+import { nomeProduto, brl, soDigitos, cepValido, fmtCep, fmtTel, telDigitos, emailOk, aleatorio } from "../ui.js";
 
 const Campo = ({ id, rotulo, v, set, erro, ...r }) => <label className="field"><span>{rotulo}</span><input id={id} name={id} value={v} onChange={(e) => set(id, e.target.value)} aria-invalid={erro ? "true" : undefined} aria-describedby={erro ? id + "-e" : undefined} {...r} />{erro && <small className="field__e" id={id + "-e"} role="alert">{erro}</small>}</label>;
 
 export default function Checkout() {
   const S = useLoja(), nav = useNavigate(), ls = linhas();
+  const [metodo, setMetodo] = useState(() => { try { return localStorage.getItem("mj:metodo") === "cartao" ? "cartao" : "pix"; } catch (e) { return "pix"; } });
+  useEffect(() => { try { localStorage.setItem("mj:metodo", metodo); } catch (e) {} }, [metodo]);
   const [f, setF] = useState(() => ({ ...ESTADO.form })), [ops, setOps] = useState([]), [sel, setSel] = useState(""), [sim, setSim] = useState(null), [simErr, setSimErr] = useState(""), [frErr, setFrErr] = useState(""), [frLoad, setFrLoad] = useState(false);
   const [tocou, setTocou] = useState({}), [cupom, setCupom] = useState(""), [cpMsg, setCpMsg] = useState(null), [aceito, setAceito] = useState(!!ESTADO.aceito), [erro, setErro] = useState(""), [busy, setBusy] = useState(false);
   const idem = useRef({ p: "", k: "" }), erroRef = useRef(null);
@@ -30,7 +33,7 @@ export default function Checkout() {
   // simulação (totais)
   useEffect(() => {
     if (!sel || !itens.length) { setSim(null); setSimErr(""); return; } let vivo = true;
-    const t = setTimeout(async () => { try { const r = await api.post("/api/pedidos/simular", { itens, pagamento: "pix", cupom: cupomCode, cep: soDigitos(f.cep), servico: sel }, { auth: false }); if (vivo) { setSim(r); setSimErr(""); } } catch (e) { if (vivo) { setSim(null); setSimErr(e.message); } } }, 200);
+    const t = setTimeout(async () => { try { const r = await api.post("/api/pedidos/simular", { itens, pagamento: "infinitepay", cupom: cupomCode, cep: soDigitos(f.cep), servico: sel }, { auth: false }); if (vivo) { setSim(r); setSimErr(""); } } catch (e) { if (vivo) { setSim(null); setSimErr(e.message); } } }, 200);
     return () => { vivo = false; clearTimeout(t); };
   }, [sel, JSON.stringify(itens), cupomCode]);
 
@@ -47,31 +50,37 @@ export default function Checkout() {
     if (!sel) return "Escolha a forma de entrega."; if (simErr) return simErr; if (!aceito) return "Aceite os Termos de uso e a Política de privacidade para continuar."; return "";
   };
   const mostrar = (m) => { setErro(m); if (m) setTimeout(() => erroRef.current && erroRef.current.scrollIntoView({ block: "center", behavior: "smooth" }), 50); };
+  const ip = !!(S.loja && S.loja.infinitepay);
+  const tPix = sim ? Number(sim.total_pix != null ? sim.total_pix : sim.total) : null, tCartao = sim ? Number(sim.total) : null, dPix = sim ? Number(sim.desconto_pix_link != null ? sim.desconto_pix_link : sim.desconto_pix || 0) : 0;
   const pagar = async () => {
-    if (busy) return; const pb = problema(); if (pb) return mostrar(pb); mostrar(""); setBusy(true);
+    if (busy) return; if (!ip) return mostrar("O pagamento online está em manutenção. Tente de novo em alguns minutos."); const pb = problema(); if (pb) return mostrar(pb); mostrar(""); setBusy(true);
     const endereco = { cep: soDigitos(f.cep), rua: f.rua.trim(), numero: f.numero.trim(), comp: f.comp.trim(), bairro: f.bairro.trim(), cidade: f.cidade.trim(), uf: f.uf.trim().toUpperCase() };
-    const payload = { itens, pagamento: "pix", cupom: cupomCode, frete: { servico: sel }, cliente: { nome: f.nome.trim(), email: f.email.trim().toLowerCase(), tel: telDigitos(f.tel) }, endereco };
+    const payload = { itens, pagamento: "infinitepay", metodo, cupom: cupomCode, frete: { servico: sel }, cliente: { nome: f.nome.trim(), email: f.email.trim().toLowerCase(), tel: telDigitos(f.tel) }, endereco };
     const ps = JSON.stringify(payload); if (idem.current.p !== ps) idem.current = { p: ps, k: "mj-" + aleatorio().replace(/-/g, "") };   // mesmo pedido = mesma chave: toque duplo não gera dois pedidos
     try {
-      evento("escolheu_pix");
+      evento(metodo === "pix" ? "escolheu_pix" : "escolheu_cartao");
       const r = await api.post("/api/pedidos", payload, { headers: { "Idempotency-Key": idem.current.k } });
       lembrarPedido(r.id, r.token);
       if (S.sessao.tipo === "cliente") api.post("/api/conta/enderecos", { ...endereco, rotulo: "" }).catch(() => {});
-      evento("pedido_criado"); limparSacola(); nav(`/pedido/${encodeURIComponent(r.id)}?token=${encodeURIComponent(r.token)}`, { replace: true });
+      evento("pedido_criado"); limparSacola();
+      const link = r.pagamento_info && r.pagamento_info.link;
+      if (link && /^https:\/\/([a-z0-9-]+\.)*infinitepay\.io\//i.test(link)) { window.location.assign(link); return; }   // vai direto para a página de pagamento
+      nav(`/pedido/${encodeURIComponent(r.id)}?token=${encodeURIComponent(r.token)}`, { replace: true });
     } catch (e) { mostrar(e.message); setBusy(false); }
   };
   const tot = (
     <div className="sum">
       <div><span>Subtotal</span><span>{brl(sim ? sim.subtotal : subtotal())}</span></div>
-      {sim && Number(sim.desconto_pix) > 0 && <div><span>Desconto no Pix</span><span>-{brl(sim.desconto_pix)}</span></div>}
+      {metodo === "pix" && dPix > 0 && <div className="sum__pix"><span>Desconto no Pix</span><span>-{brl(dPix)}</span></div>}
       {sim && Number(sim.desconto_cupom) > 0 && <div><span>Cupom {cupomCode}</span><span>-{brl(sim.desconto_cupom)}</span></div>}
       <div><span>{sim && sim.entrega ? "Frete " + sim.entrega.nome : "Frete"}</span><span>{sim ? (Number(sim.frete) ? brl(sim.frete) : "Grátis") : "Informe o CEP"}</span></div>
-      <div className="tot"><span>Total</span><span>{sim ? brl(sim.total) : "—"}</span></div>
+      <div className="tot"><span>{metodo === "pix" ? "Total no Pix" : "Total no cartão"}</span><span>{sim ? brl(metodo === "pix" ? tPix : tCartao) : "—"}</span></div>
+      {sim && metodo === "cartao" && <div className="sum__cartao"><span>ou 12x de</span><span>{brl(tCartao / 12)}</span></div>}
     </div>);
   return (
     <div className="wrap page">
-      <div className="page__h"><h1>Finalizar compra</h1><p>Você paga no Pix e acompanha tudo pelo site.</p></div>
-      <div className="prog" role="status"><ol className="prog__st">{[["Sacola", true], ["Dados", ok1], ["Entrega", ok2], ["Pagamento", ok3]].map(([l, on]) => <li key={l} className={on ? "on" : ""}><i>{on ? "✓" : ""}</i>{l}</li>)}</ol><span>{feitas === 3 ? "Tudo pronto. É só gerar o Pix." : feitas === 2 ? "Falta só mais uma etapa." : "Leva cerca de 1 minuto."}</span></div>
+      <div className="page__h"><h1>Finalizar compra</h1><p>Pix com desconto ou cartão em até 12x. O pedido é confirmado sozinho quando o pagamento é aprovado.</p></div>
+      <div className="prog" role="status"><ol className="prog__st">{[["Sacola", true], ["Dados", ok1], ["Entrega", ok2], ["Pagamento", ok3]].map(([l, on]) => <li key={l} className={on ? "on" : ""}><i>{on ? "✓" : ""}</i>{l}</li>)}</ol><span>{feitas === 3 ? "Tudo pronto. É só ir para o pagamento." : feitas === 2 ? "Falta só mais uma etapa." : "Leva cerca de 1 minuto."}</span></div>
       <div className="co">
         <div>
           <div className="panel"><h2><i className={ok1 ? "ok" : ""}>{ok1 ? "✓" : "1"}</i>Seus dados</h2>
@@ -87,17 +96,19 @@ export default function Checkout() {
               {frLoad ? <p style={{ color: "var(--ink3)" }}>Calculando o frete…</p> : frErr ? <div className="msg msg--err">{frErr}</div> : !ops.length ? <p style={{ color: "var(--ink3)" }}>Informe o CEP para ver as opções de entrega.</p> :
                 <><span className="lbl">Forma de entrega</span>{ops.map((o) => <label key={o.id} className="ship"><input type="radio" name="frete" checked={sel === o.id} onChange={() => setSel(o.id)} /><span><b>{o.nome}</b><small>Prazo: {o.prazo}</small></span><em>{Number(o.preco) ? brl(o.preco) : "Grátis"}</em></label>)}</>}
             </div></div>
-          <div className="panel"><h2><i className={ok3 ? "ok" : ""}>{ok3 ? "✓" : "3"}</i>Pagamento</h2><p style={{ color: "var(--ink2)" }}>Ao fechar o pedido, você recebe o <b>QR Code</b> e o código <b>Pix copia e cola</b> para pagar no app do seu banco. O dinheiro vai direto para a conta da loja.</p>
-            <div className="comp comp--mini"><b className="comp__t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3Zm0 6v5m0 3v.01" /></svg>Atenção</b><p>Depois de pagar, é <b>obrigatório enviar o comprovante no nosso WhatsApp</b>. <b>Sem o comprovante, o pedido não será computado e será cancelado automaticamente.</b></p></div></div>
+          <div className="panel"><h2><i className={ok3 ? "ok" : ""}>{ok3 ? "✓" : "3"}</i>Pagamento</h2>
+            <EscolhaPagamento metodo={metodo} set={setMetodo} pix={tPix} cartao={tCartao} pct={(S.loja && S.loja.pix_desconto_pct) || 10} nome={f.nome} />
+            {!ip && S.loja && <div className="msg msg--err" role="status">O pagamento online está em manutenção. Tente de novo em alguns minutos.</div>}
+            <p className="ck__lemb pg__seg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3" /></svg>{metodo === "pix" ? "Você paga o Pix na página segura da InfinitePay. O pedido é confirmado na hora, sem mandar comprovante." : "Você digita o cartão na página segura da InfinitePay: os dados do cartão não passam pela loja. Aprovou, o pedido é confirmado na hora."}</p></div>
         </div>
         <aside className="sticky"><div className="panel"><h2>Resumo</h2>
-          {ls.map((l) => { const p = S.byId[l.id]; return <div className="mini" key={l.id + l.size}><div className="line__pic"><Arte p={p} /></div><div>Camisa {p.n}<br /><span className="line__m">Tam. {l.size} · Qtd {l.q}</span><br /><button className="line__x" onClick={() => rm(l.id, l.size)}>Remover</button></div><b>{brl(p.p * l.q)}</b></div>; })}
+          {ls.map((l) => { const p = S.byId[l.id]; return <div className="mini" key={l.id + l.size}><div className="line__pic"><Arte p={p} /></div><div>{nomeProduto(p)}<br /><span className="line__m">Tam. {l.size} · Qtd {l.q}</span><br /><button className="line__x" onClick={() => rm(l.id, l.size)}>Remover</button></div><b>{brl(p.p * l.q)}</b></div>; })}
           <details className="resumo__cup" open={!!S.cp}><summary>Tem um cupom de desconto?</summary><div className="cupom"><input value={cupom} onChange={(e) => setCupom(e.target.value)} placeholder="Cupom de desconto" aria-label="Cupom de desconto" autoComplete="off" /><button className="btn btn--light btn--sm" onClick={async () => { const r = await aplicarCupom(cupom); setCpMsg(r); }}>Aplicar</button></div>
           {cpMsg && <div className={"msg " + (cpMsg.ok ? "msg--ok" : "msg--err")}>{cpMsg.ok ? "Cupom aplicado." : cpMsg.m}</div>}</details>
           {tot}
           <label className="check"><input type="checkbox" checked={aceito} onChange={(e) => setAceito(e.target.checked)} /><span>Li e aceito os <Link to="/legal/termos" target="_blank">Termos de uso</Link> e a <Link to="/legal/privacidade" target="_blank">Política de privacidade</Link>.</span></label>
           {erro && <div className="msg msg--err" role="alert" ref={erroRef}>{erro}</div>}
-          <button className="btn btn--gold btn--block" onClick={pagar} disabled={busy}>{busy ? "Gerando o Pix…" : "Gerar Pix"}</button>
+          <button className="btn btn--gold btn--block" onClick={pagar} disabled={busy}>{busy ? "Abrindo o pagamento…" : metodo === "pix" ? "Pagar com Pix" : "Pagar com cartão"}</button>
         </div></aside>
       </div>
     </div>

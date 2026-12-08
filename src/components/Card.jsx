@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import Arte from "./Arte.jsx";
 import { useLoja, favoritar, toast } from "../store.js";
-import { brl, pctOff, ano } from "../ui.js";
+import { nomeProduto, brl, pctOff, ano } from "../ui.js";
 
 const luz = (h) => { const m = /^#([0-9a-f]{6})$/i.exec(h || ""); if (!m) return 1; const n = parseInt(m[1], 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
 const tint = (p) => { const c = p.c && p.c[0]; return luz(c) > .8 || !c ? "#e9e6dd" : `color-mix(in srgb, ${c} 20%, #fff)`; };
@@ -11,13 +11,13 @@ export default function Card({ p, i = 0 }) {
   const tag = !p.disponivel ? <span className="card__tag card__tag--out">Esgotado</span> : p.tag ? <span className="card__tag">{p.tag}</span> : off ? <span className="card__tag card__tag--off">-{off}%</span> : null;
   return (
     <div className="card">
-      <Link to={`/produto/${p.id}`} aria-label={`Camisa ${p.n}, ${brl(p.p)}`}>
+      <Link to={`/produto/${p.id}`} aria-label={`${nomeProduto(p)}, ${brl(p.p)}`}>
         <div className="card__pic" style={{ "--tint": tint(p) }}>
           {tag}
           <Arte p={p} />
           {ano(p.n) && <span className="card__ano">{ano(p.n)}</span>}
         </div>
-        <div className="card__n">Camisa {p.n}</div>
+        <div className="card__n">{nomeProduto(p)}</div>
         <div className="card__s">{p.s}</div>
         <div className="card__p"><b>{brl(p.p)}</b>{p.o ? <s>{brl(p.o)}</s> : null}</div>
         {pct > 0 && S.loja.pix && <div className="card__pix">{brl(p.p * (1 - pct / 100))} no Pix</div>}

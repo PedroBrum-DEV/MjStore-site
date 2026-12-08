@@ -38,7 +38,7 @@ export function getDoc(key, opts = {}) {
         "• Para comprar: nome, e-mail, telefone e endereço de entrega (CEP, rua, número, complemento, bairro, cidade e estado).",
         "• Do pedido: produtos, tamanhos, valores, forma de pagamento, situação do pedido e código de rastreio.",
         "• Conversas com a loja pelo WhatsApp ou e-mail.",
-        "• Pagamento: é feito por Pix, direto na conta da loja, pelo aplicativo do seu banco. Vemos apenas o que o banco mostra no extrato ou comprovante (por exemplo, nome do pagador e valor). Não temos acesso à sua conta." ] },
+        "• Pagamento: é feito por Pix ou cartão de crédito na página segura da InfinitePay (CloudWalk), que processa o pagamento. Os dados do cartão são digitados lá e não passam pela loja. Recebemos da InfinitePay apenas a confirmação do pagamento (forma, valor, parcelas e número da transação)." ] },
       { h: "3. Para que usamos e por quê", t: [
         "• Processar, cobrar, separar e entregar o seu pedido, e avisar você sobre ele (execução do contrato, LGPD art. 7º, V).",
         "• Emitir documentos e cumprir obrigações fiscais e legais (obrigação legal, art. 7º, II).",
@@ -75,7 +75,7 @@ export function getDoc(key, opts = {}) {
         "Os preços estão em reais (R$). As imagens do site são ilustrativas e podem diferir do produto real. O estoque é limitado e pode mudar até a confirmação do pedido.",
         "Se houver erro evidente de preço ou de estoque, avisaremos você e poderemos cancelar o pedido, devolvendo tudo o que foi pago." ] },
       { h: "4. Pagamento", t: [
-        "O pagamento é feito por Pix (QR Code ou código \"copia e cola\"), direto para a conta da loja, com o desconto indicado no site.",
+        "O pagamento é feito por Pix (com o desconto indicado no site) ou cartão de crédito em até 12x, na página segura da InfinitePay. O pedido é confirmado automaticamente quando o pagamento é aprovado.",
         "O pedido é confirmado quando a loja confere o recebimento do Pix, em horário de atendimento. Pedidos sem pagamento dentro do prazo mostrado na página do pedido são cancelados automaticamente." ] },
       { h: "5. Entrega", t: [
         `O frete é calculado pelo CEP de entrega e mostrado antes do pagamento. Pedidos a partir de ${reais(FRETE_GRATIS)} têm frete grátis na opção mais barata.`,

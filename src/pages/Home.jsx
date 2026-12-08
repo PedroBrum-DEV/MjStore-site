@@ -17,6 +17,7 @@ import { WHATS_NUM } from "../config.js";
 
 // Banners fixos que entram no carrossel antes das camisas (imagem em public/).
 const BANNERS = [
+  { id: "conjuntos", img: "/banner-conjuntos.webp", alt: "Novidade: conjuntos de treino, blusa com zíper e calça, de clubes e seleções, por R$ 349,90.", link: "/camisas?f=con", pos: "30% 50%" },
   { id: "natal", img: "/banner-natal.webp", alt: "Natal é na MJStore. Garanta seu manto já!", link: "/camisas", pos: "30% 50%" },
   { id: "palmeiras", img: "/banner-palmeiras.webp", alt: "A camisa do tetra. Apenas aqui na MjStore.", link: "/camisas?k=palmeiras", pos: "50% 35%" },
   { id: "grupo", img: "/banner-grupo.webp", alt: "Grupo de cupons e novidades da MjStore no WhatsApp. Clique e faça parte.", href: `https://wa.me/${WHATS_NUM}?text=${encodeURIComponent("Quero entrar no grupo de cupons e novidades da MjStore!")}` },
@@ -87,7 +88,7 @@ function Hero({ lista: camisas }) {
 }
 
 const Ico = { pix: <path d="M12 3l4 4-4 4-4-4 4-4Zm0 10l4 4-4 4-4-4 4-4ZM3 12l3-3m12 6 3-3" />, truck: <><path d="M2 6h12v10H2zM14 10h4l3 3v3h-7" /><circle cx="7" cy="18" r="2" /><circle cx="17" cy="18" r="2" /></>, swap: <path d="M4 8h14l-3-3m5 11H6l3 3" />, shield: <path d="M12 3l8 3v6c0 5-3.500 8-8 9-4.500-1-8-4-8-9V6l8-3Zm-3 9 2 2 4-4" /> };
-const BEN = [["pix", "10% off no Pix", "Pague com QR Code ou copia e cola"], ["truck", "Envio para todo o Brasil", "Frete grátis acima de R$ 399"], ["swap", "Troca em 7 dias", "Sem burocracia, pelo WhatsApp"], ["shield", "Compra segura", "Pedido acompanhado pelo site"]];
+const BEN = [["pix", "10% off no Pix", "ou cartão em até 12x"], ["truck", "Envio para todo o Brasil", "Frete grátis acima de R$ 399"], ["swap", "Troca em 7 dias", "Sem burocracia, pelo WhatsApp"], ["shield", "Compra segura", "Pedido acompanhado pelo site"]];
 
 export default function Home() {
   const S = useLoja(), nav = useNavigate();

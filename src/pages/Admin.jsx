@@ -179,7 +179,7 @@ function Pedidos({ falha }) {
 }
 
 /* ───────── camisas e estoque ───────── */
-const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["ovs", "Oversized"], ["per", "Personalizada"]];
+const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["con", "Conjunto"], ["ovs", "Oversized"], ["per", "Personalizada"]];
 const TAMS = ["PP", "P", "M", "G", "GG", "EGG", "XG"];
 const F0 = { nome: "", sub: "", f: "sel", r: "sul", time: "", pais: "", p: "", o: "", tag: "", q: {}, tam: ["P", "M", "G", "GG"], ativo: true };
 const TIPOS_OK = /^image\/(jpeg|png|webp)$/, MAX = 3 * 1024 * 1024;
@@ -480,7 +480,7 @@ function linkWhats(d) {
   const c = d.cliente || {}, tel = String(c.tel || "").replace(/\D/g, "").replace(/^55/, ""), nome = String(c.nome || "").split(" ")[0];
   const url = `https://mjstore-site.vercel.app/pedido/${encodeURIComponent(d.id)}`;
   const t = {
-    aguardando: `Olá, ${nome}! Aqui é da MjStore. Recebemos o seu pedido ${d.id} (${brl(d.total)}). Assim que fizer o Pix, é só mandar o comprovante aqui que já separamos a sua camisa. ⚽`,
+    aguardando: `Olá, ${nome}! Aqui é da MjStore. Recebemos o seu pedido ${d.id} (${brl(d.total)}). O link de pagamento (Pix ou cartão em até 12x) está na página do pedido. Assim que o pagamento for aprovado, o pedido é confirmado sozinho e já separamos a sua camisa. ⚽`,
     pago: `Olá, ${nome}! Seu pagamento do pedido ${d.id} foi confirmado ✅. Já estamos separando a sua camisa. Acompanhe aqui: ${url}`,
     separado: `Olá, ${nome}! Seu pedido ${d.id} está separado e embalado 📦. Em breve vai para os Correios.`,
     enviado: `Olá, ${nome}! Seu pedido ${d.id} foi enviado 🚚.${d.rastreio ? ` Código de rastreio: ${d.rastreio}.` : ""} Acompanhe: ${url}`,

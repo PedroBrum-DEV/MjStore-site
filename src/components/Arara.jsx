@@ -6,7 +6,7 @@ import Provador from "./Provador.jsx";
 import { temCostas } from "./Arte.jsx";
 import Reveal from "./Reveal.jsx";
 import { useLoja, add, toast, favoritar, esgotado } from "../store.js";
-import { brl, pctOff, ehMobile, useMobile } from "../ui.js";
+import { nomeProduto, brl, pctOff, ehMobile, useMobile } from "../ui.js";
 import { voar } from "../fx.js";
 
 export const Cabide = ({ gancho = false }) => gancho ? (
@@ -56,7 +56,7 @@ function Foco({ itens, i, setI, fechar }) {
   };
   const viz = (d) => itens[(i + d + itens.length) % itens.length];
   return (
-    <motion.div className="foco" role="dialog" aria-modal="true" aria-label={`Camisa ${p.n}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
+    <motion.div className="foco" role="dialog" aria-modal="true" aria-label={nomeProduto(p)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .2 }}>
       <button className="foco__x" onClick={fechar}>Fechar ×</button>
       {itens.length > 1 && <>
         <button className="foco__seta foco__seta--e" onClick={() => ir(-1)} aria-label="Peça anterior"><svg viewBox="0 0 24 24"><path d="M19 12H5m6-6-6 6 6 6" /></svg></button>
@@ -72,7 +72,7 @@ function Foco({ itens, i, setI, fechar }) {
         </AnimatePresence>
         {temCostas(p) && <button className="foco__virar" onClick={() => setCostas((c) => !c)} aria-pressed={costas}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" /></svg>{costas ? "Ver frente" : "Ver costas"}</button>}
         <div className="foco__info">
-          <h3>Camisa {p.n} <Coracao id={p.id} className="fav--foco" /></h3>
+          <h3>{nomeProduto(p)} <Coracao id={p.id} className="fav--foco" /></h3>
           <p className="foco__p"><b>{brl(p.p)}</b>{p.o ? <s>{brl(p.o)}</s> : null}{off ? <span>-{off}%</span> : null}</p>
           {pct > 0 && S.loja.pix && <p className="foco__pix">{brl(p.p * (1 - pct / 100))} no Pix</p>}
           {p.disponivel ? <>
@@ -97,7 +97,7 @@ function Peca({ p, k, abrir }) {
           <Cabide gancho={temFoto(p)} />
           <span className={"peca__arte" + (temFoto(p) ? " peca__arte--foto" : "")}><Giro p={p} base={-28} /></span>
         </span>
-        <span className="peca__n">Camisa {p.n}</span>
+        <span className="peca__n">{nomeProduto(p)}</span>
         <span className="peca__p"><b>{brl(p.p)}</b>{p.o ? <s>{brl(p.o)}</s> : null}</span>
         {pct > 0 && S.loja.pix && <span className="peca__pix">{brl(p.p * (1 - pct / 100))} no Pix</span>}
         {!p.disponivel ? <span className="peca__t">Esgotado</span> : off ? <span className="peca__t">-{off}%</span> : null}

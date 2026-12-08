@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useLocation } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useLoja, alternarComparar, limparComparar, add, esgotado, toast } from "../store.js";
-import { brl, pctOff } from "../ui.js";
+import { nomeProduto, brl, pctOff } from "../ui.js";
 import { nomeTime, regiao } from "../regioes.js";
 import Arara from "../components/Arara.jsx";
 import Arte from "../components/Arte.jsx";
@@ -66,7 +66,7 @@ export function Comparar() {
     <div className="wrap page cmp">
       <div className="page__h" style={{ display: "flex", alignItems: "end", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><h1>Comparar camisas</h1><p>{lista.length} de 3 camisas</p></div><button className="btn btn--light btn--sm" onClick={limparComparar}>Limpar comparação</button></div>
       <div className="cmp__wrap"><table className="cmp__t" style={{ "--n": lista.length }}>
-        <thead><tr><th />{lista.map((p) => <th key={p.id}><Link to={`/produto/${p.id}`} className="cmp__pic"><Arte p={p} /></Link><Link to={`/produto/${p.id}`} className="cmp__n">Camisa {p.n}</Link><button className="cmp__rm" onClick={() => alternarComparar(p.id)} aria-label={`Remover ${p.n} da comparação`}>Remover</button></th>)}</tr></thead>
+        <thead><tr><th />{lista.map((p) => <th key={p.id}><Link to={`/produto/${p.id}`} className="cmp__pic"><Arte p={p} /></Link><Link to={`/produto/${p.id}`} className="cmp__n">{nomeProduto(p)}</Link><button className="cmp__rm" onClick={() => alternarComparar(p.id)} aria-label={`Remover ${p.n} da comparação`}>Remover</button></th>)}</tr></thead>
         <tbody>{linhas.map(([l, f]) => <tr key={l}><th scope="row">{l}</th>{lista.map((p) => <td key={p.id}>{f(p)}</td>)}</tr>)}
           <tr><th scope="row">Comprar</th>{lista.map((p) => <td key={p.id}><select value={tam[p.id] || ""} onChange={(e) => setTam((s) => ({ ...s, [p.id]: e.target.value }))} aria-label={`Tamanho de ${p.n}`}><option value="">Tamanho</option>{p.z.map((t) => <option key={t} value={t} disabled={esgotado(p, t)}>{t}{esgotado(p, t) ? " (esgotado)" : ""}</option>)}</select><button className="btn btn--sm btn--block" onClick={() => comprar(p)} disabled={!p.disponivel}>{p.disponivel ? "Adicionar" : "Esgotado"}</button></td>)}</tr>
         </tbody>
@@ -93,7 +93,7 @@ export function BarraComparar() {
 /* ───────── selo de confiança ───────── */
 export function SeloLoja({ compacto = false }) {
   const itens = [
-    ["M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4", "Pix direto na conta da loja"],
+    ["M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Zm-3 9 2 2 4-4", "Pagamento seguro pela InfinitePay"],
     ["M21 12a9 9 0 1 1-3.5-7.1L21 4v5h-5", "Troca em até 7 dias"],
     ["M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01", "Envio para todo o Brasil"],
     ["M4 5h16v11H8l-4 4V5Z", "Atendimento no WhatsApp"],
