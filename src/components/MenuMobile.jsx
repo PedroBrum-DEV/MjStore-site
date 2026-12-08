@@ -8,7 +8,7 @@ import { useLoja } from "../store.js";
 import { WHATS_NUM } from "../config.js";
 import Arte from "./Arte.jsx";
 
-const CATS = [["sel", "Seleções"], ["clu", "Clubes"], ["con", "Conjuntos"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
+const CATS = [["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"], ["con", "Conjuntos"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
 const I = {
   quiz: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   cmp: "M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7",

@@ -8,7 +8,7 @@ import { norm } from "../ui.js";
 import { casa } from "../busca.js";
 import { DestaqueCopa } from "./Extras.jsx";
 
-const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["con", "Conjuntos"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
+const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"], ["con", "Conjuntos"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
 const ORD = [["rel", "Relevância"], ["menor", "Menor preço"], ["maior", "Maior preço"], ["az", "A a Z"]];
 
 export default function Catalogo() {
@@ -37,8 +37,8 @@ export default function Catalogo() {
   );
   return (
     <div className="wrap page">
-      <nav className="crumbs"><Link to="/">Início</Link> / {f === "con" ? "Conjuntos" : "Camisas"}</nav>
-      <div className="page__h"><h1>{titulo}</h1><p>{f === "con" ? "Conjuntos de treino: blusa com zíper e calça, de clubes e seleções." : "Camisas clássicas de seleções e clubes."}</p></div>
+      <nav className="crumbs"><Link to="/">Início</Link> / {f === "con" ? "Conjuntos" : f === "ret" ? "Retrô" : "Camisas"}</nav>
+      <div className="page__h"><h1>{titulo}</h1><p>{f === "con" ? "Conjuntos de treino: blusa com zíper e calça, de clubes e seleções." : f === "ret" ? "Camisas retrô de temporadas marcantes. Peças com poucas unidades por tamanho." : "Camisas clássicas de seleções e clubes."}</p></div>
       {f === "sel" && !q && <DestaqueCopa />}
       <div className="cat-lay">
         <aside className={"filt" + (aberto ? " open" : "")}>

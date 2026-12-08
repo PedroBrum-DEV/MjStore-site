@@ -16,6 +16,7 @@ const SINON = {
   titular: ["uni1"], principal: ["uni1"], reserva: ["uni2"], visitante: ["uni2"], terceira: ["uni3"],
   "1": ["uni1"], "2": ["uni2"], "3": ["uni3"], i: ["uni1"], ii: ["uni2"], iii: ["uni3"],
   copa: ["copa"], oversized: ["ovs"], personalizada: ["per"],
+  retro: ["ret"], retros: ["ret"], antiga: ["ret"], antigas: ["ret"], classica: ["ret"], vintage: ["ret"],
   conjunto: ["con"], conjuntos: ["con"], agasalho: ["con"], agasalhos: ["con"], treino: ["con"], calca: ["con"], jaqueta: ["con"], blusa: ["con"],
 };
 

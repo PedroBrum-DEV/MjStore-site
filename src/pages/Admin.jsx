@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import Confirmar, { IconeSair } from "../components/Confirmar.jsx";
 import { travarRolagem } from "../trava.js";
 import qrcode from "qrcode-generator";
@@ -185,8 +186,8 @@ function Pedidos({ falha }) {
 }
 
 /* ───────── camisas e estoque ───────── */
-const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["con", "Conjunto"], ["ovs", "Oversized"], ["per", "Personalizada"]];
-const TAMS = ["PP", "P", "M", "G", "GG", "EGG", "XG"];
+const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["ret", "Retrô"], ["con", "Conjunto"], ["ovs", "Oversized"], ["per", "Personalizada"]];
+const TAMS = ["PP", "P", "M", "G", "GG", "XXL", "EGG", "XG"];
 const F0 = { nome: "", sub: "", f: "sel", r: "sul", time: "", pais: "", p: "", o: "", tag: "", q: {}, tam: ["P", "M", "G", "GG"], ativo: true };
 const TIPOS_OK = /^image\/(jpeg|png|webp)$/, MAX = 3 * 1024 * 1024;
 
@@ -744,6 +745,7 @@ export default function Admin() {
           <div className="ad__ta">{PREVIA && <span className="ad__prev">Prévia</span>}<button className="ad__sairtop" onClick={() => setConfSair(true)}><Ic d={ICO.sair} /><span>Sair</span></button></div>
         </header>
         <div className="ad__bar">
+          <button className="ad__burg" onClick={() => setMenu(true)} aria-label="Abrir menu"><Ic d={ICO.mais} /></button>
           <div className="ad__logo ad__logo--m"><i>MJ</i></div>
           <b>{atual[0] === "produtos" ? "Camisas" : atual[1]}</b>
           <button className="ad__barb" onClick={() => setConfSair(true)} aria-label="Sair do painel"><Ic d={ICO.sair} /></button>
@@ -760,17 +762,14 @@ export default function Admin() {
           {aba === "recompensas" && <RecompensasAdm falha={falha} />}
         </div>
       </div>
-      <nav className="ad__tab" aria-label="Seções do painel">
-        {["geral", "pedidos", "produtos", "cupons"].map((k) => <Nav key={k} k={k} l={k === "geral" ? "Início" : ABAS.find((x) => x[0] === k)[1]} />)}
-        <button className={"ad__nv" + (menu || !["geral", "pedidos", "produtos", "cupons"].includes(aba) ? " on" : "")} onClick={() => setMenu(true)}><Ic d={ICO.mais} /><span>Mais</span></button>
-      </nav>
-      {menu && <div className="ad__sheet" onMouseDown={(e) => { if (e.target === e.currentTarget) setMenu(false); }}>
-        <div className="ad__sheet-in" role="dialog" aria-label="Todas as seções">
-          <i className="ad__grab" aria-hidden="true" />
-          {GRUPOS.map(([g, ks]) => <div className="ad__grp" key={g}><span>{g}</span><div className="ad__sheet-g">{ks.map((k) => { const a = ABAS.find((x) => x[0] === k); return <button key={k} className={"ad__sheet-i" + (aba === k ? " on" : "")} onClick={() => ir(k)}><Ic d={ICO[k]} /><span>{k === "produtos" ? "Camisas" : a[1]}</span></button>; })}</div></div>)}
-          <div className="ad__sheet-f"><a href="/" target="_blank" rel="noopener noreferrer"><Ic d={ICO.loja} />Ver loja</a><button onClick={() => { setMenu(false); setConfSair(true); }}><Ic d={ICO.sair} />Sair do painel</button></div>
+      <AnimatePresence>{menu && <motion.div key="ov" className="ad__dov" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setMenu(false)} />}</AnimatePresence>
+      <AnimatePresence>{menu && <motion.aside key="dr" className="ad__drw" role="dialog" aria-label="Menu do painel" initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 420, damping: 40 }}>
+        <div className="ad__drw-h"><div className="ad__logo"><i>MJ</i>STORE<small>Painel</small></div><button className="ad__drw-x" onClick={() => setMenu(false)} aria-label="Fechar menu">×</button></div>
+        <div className="ad__drw-c">
+          {GRUPOS.map(([g, ks], gi) => <motion.div className="ad__grp" key={g} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 + gi * .06 }}><span>{g}</span>{ks.map((k) => { const a = ABAS.find((x) => x[0] === k); return <button key={k} className={"ad__drw-i" + (aba === k ? " on" : "")} onClick={() => ir(k)}><span className="ad__drw-ic"><Ic d={ICO[k]} /></span><b>{k === "produtos" ? "Camisas" : a[1]}</b>{k === "pedidos" && pix > 0 && <em>{pix}</em>}<svg className="ad__drw-s" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></button>; })}</motion.div>)}
         </div>
-      </div>}
+        <div className="ad__drw-f"><a href="/" target="_blank" rel="noopener noreferrer"><Ic d={ICO.loja} />Ver loja</a><button onClick={() => { setMenu(false); setConfSair(true); }}><Ic d={ICO.sair} />Sair do painel</button></div>
+      </motion.aside>}</AnimatePresence>
       <Confirmar aberto={confSair} titulo="Sair do painel?" texto="Você vai precisar entrar de novo com e-mail e senha para mexer na loja." icone={IconeSair} perigo confirmar="Sim, sair" cancelar="Continuar no painel" ocupado={saindo} onConfirmar={sairPainel} onFechar={() => setConfSair(false)} />
     </div>
   );
