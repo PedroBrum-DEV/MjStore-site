@@ -1,3 +1,4 @@
+import { travarRolagem } from "../trava.js";
 import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -7,7 +8,7 @@ import { nomeProduto, brl } from "../ui.js";
 
 export default function Drawer() {
   const S = useLoja(), nav = useNavigate(), ls = linhas(), sub = subtotal(), min = Number(S.loja.frete_gratis_minimo) || 399, falta = Math.max(0, min - sub), pct = Math.min(100, (sub / min) * 100);
-  useEffect(() => { if (!S.drawer) return; const f = (e) => e.key === "Escape" && fecharSacola(); document.addEventListener("keydown", f); document.body.style.overflow = "hidden"; return () => { document.removeEventListener("keydown", f); document.body.style.overflow = ""; }; }, [S.drawer]);
+  useEffect(() => { if (!S.drawer) return; const f = (e) => e.key === "Escape" && fecharSacola(); document.addEventListener("keydown", f); const soltar = travarRolagem(); return () => { document.removeEventListener("keydown", f); soltar(); }; }, [S.drawer]);
   return (
     <AnimatePresence>
       {S.drawer && <>

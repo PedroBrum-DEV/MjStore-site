@@ -1,3 +1,4 @@
+import { travarRolagem } from "../trava.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -45,8 +46,8 @@ function Foco({ itens, i, setI, fechar }) {
   useEffect(() => {
     const prev = document.activeElement;
     const f = (e) => { if (e.key === "Escape") fechar(); else if (e.key === "ArrowRight") ir(1); else if (e.key === "ArrowLeft") ir(-1); };
-    document.addEventListener("keydown", f); document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", f); document.body.style.overflow = ""; prev && prev.focus && prev.focus(); };
+    document.addEventListener("keydown", f); const soltar = travarRolagem();
+    return () => { document.removeEventListener("keydown", f); soltar(); prev && prev.focus && prev.focus(); };
   }, [itens.length]);
   const off = pctOff(p), pct = Number(S.loja.pix_desconto_pct) || 0;
   const comprar = () => {

@@ -1,3 +1,4 @@
+import { travarRolagem } from "../trava.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -9,8 +10,8 @@ export default function Confirmar({ aberto, titulo, texto, icone, confirmar = "C
     if (!aberto) return;
     const k = (e) => { if (e.key === "Escape" && !ocupado) onFechar(); };
     document.addEventListener("keydown", k); const t = setTimeout(() => btn.current && btn.current.focus(), 60);
-    const o = document.body.style.overflow; document.body.style.overflow = "hidden";
-    return () => { document.removeEventListener("keydown", k); clearTimeout(t); document.body.style.overflow = o; };
+    const soltar = travarRolagem();
+    return () => { document.removeEventListener("keydown", k); clearTimeout(t); soltar(); };
   }, [aberto, ocupado]);
   if (typeof document === "undefined") return null;
   // Sem AnimatePresence de propósito: ela se prenderia à troca de página e travaria a navegação.

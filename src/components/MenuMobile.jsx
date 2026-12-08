@@ -1,4 +1,5 @@
 // Menu do celular: painel lateral com conta, busca, categorias com foto, times e atalhos.
+import { travarRolagem } from "../trava.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
@@ -27,9 +28,9 @@ export default function MenuMobile({ aberto, fechar }) {
     if (!aberto) return;
     const f = (e) => e.key === "Escape" && fechar();
     document.addEventListener("keydown", f);
-    document.body.classList.add("mm-on");
+    document.body.classList.add("mm-on"); const soltar = travarRolagem();
     setTimeout(() => painel.current && painel.current.focus(), 60);
-    return () => { document.removeEventListener("keydown", f); document.body.classList.remove("mm-on"); };
+    return () => { document.removeEventListener("keydown", f); document.body.classList.remove("mm-on"); soltar(); };
   }, [aberto]);
   const cliente = S.sessao.tipo === "cliente", c = S.conta || {}, nome = (c.nome || "").trim().split(" ")[0];
   const cats = CATS.map(([f, n]) => { const l = S.produtos.filter((p) => p.f === f); return { f, n, qtd: l.length, p: l.find((p) => p.disponivel !== false) || l[0] }; }).filter((x) => x.qtd);
