@@ -1,5 +1,5 @@
 import { CampoSenha } from "../components/Olho.jsx";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion, PresenceContext } from "framer-motion";
 import { useLoja, entrarCliente, registrar, sair, carregarConta, toast, stTxt } from "../store.js";
@@ -97,103 +97,114 @@ function Entrada() {
   );
 }
 
-const SECOES = [
-  ["geral", "Visão geral", "M3 11 12 4l9 7v9h-6v-6H9v6H3z"],
-  ["pedidos", "Pedidos", "M5 7h14l-1 13H6L5 7Zm4 0a3 3 0 0 1 6 0"],
-  ["ind", "Indique e ganhe", "M12 8v13M4 12h16v9H4zM3 8h18v4H3zM12 8S10 3 7.5 4 9 8 12 8Zm0 0s2-5 4.5-4S15 8 12 8Z"],
-  ["dados", "Dados pessoais", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0"],
-  ["ends", "Endereços", "M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"],
-  ["seg", "Senha e segurança", "M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"],
-  ["priv", "Privacidade", "M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3Z"],
-];
 const Ic = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
+const I = {
+  pts: "M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21l1.4-7L2 9.3l7-.8z",
+  ped: "M5 7h14l-1 13H6L5 7Zm4 0a3 3 0 0 1 6 0",
+  fav: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z",
+  ind: "M4 12h16v9H4zM3 8h18v4H3zM12 8v13M12 8S10 3 7.5 4 9 8 12 8Zm0 0s2-5 4.5-4S15 8 12 8Z",
+  pes: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9a8 8 0 0 1 16 0",
+  tel: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z",
+  end: "M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  sen: "M6 11h12v10H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3",
+  bai: "M12 4v11m-4-4 4 4 4-4M5 20h14",
+  exc: "M5 7h14M10 7V4h4v3m-7 0 1 13h8l1-13",
+  sai: "M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11",
+  wpp: "M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3Z",
+  lnk: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  cop: "M8 8h11v12H8zM5 16V4h11",
+};
 const COR_ST = { aguardando: "pf__st--ag", cancelado: "pf__st--x" };
+const SITE = typeof window !== "undefined" && /^https:/.test(window.location.origin) ? window.location.origin : "https://mjstore-site.vercel.app";
+const copiarTxt = (t, ok) => { try { navigator.clipboard.writeText(t).then(() => toast(ok)).catch(() => toast(t)); } catch (x) { toast(t); } };
+
+// Linha de lista (estilo app de configurações): ícone, título, valor e seta. Abre o conteúdo logo abaixo, na mesma página.
+function Linha({ ic, t, v, aberta, onClick, to, perigo, children }) {
+  const corpo = <><span className="pf__li-ic"><Ic d={ic} /></span><span className="pf__li-t">{t}</span>{v != null && <span className="pf__li-v">{v}</span>}<svg className={"pf__li-s" + (aberta ? " on" : "")} viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg></>;
+  return (
+    <div className={"pf__li" + (perigo ? " pf__li--p" : "") + (aberta ? " aberta" : "")}>
+      {to ? <Link to={to} className="pf__li-b">{corpo}</Link> : <button type="button" className="pf__li-b" onClick={onClick} aria-expanded={children ? !!aberta : undefined}>{corpo}</button>}
+      <AnimatePresence initial={false}>{aberta && children && <motion.div className="pf__li-c" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: .28, ease: [.22, 1, .36, 1] }}><div className="pf__li-in">{children}</div></motion.div>}</AnimatePresence>
+    </div>
+  );
+}
+const Grupo = ({ t, children }) => <section className="pf__gr">{t && <h2>{t}</h2>}<div className="pf__card2">{children}</div></section>;
 
 function Painel() {
-  const S = useLoja(), nav = useNavigate(), [sp, setSp] = useSearchParams(), c = S.conta || {};
-  const [nome, setNome] = useState(c.nome || ""), [tel, setTel] = useState(fmtTel(c.telefone || "")), [pm, setPm] = useState(null), [fe, setFe] = useState(false), [em, setEm] = useState(null);
-  const [e, setE] = useState({ cep: "", rua: "", num: "", comp: "", bairro: "", cidade: "", uf: "" }), [sa, setSa] = useState(""), [sn, setSn] = useState(""), [sm, setSm] = useState(null), [lm, setLm] = useState(null), [fx, setFx] = useState(false), [xs, setXs] = useState("");
-  const [confSair, setConfSair] = useState(false), [saindo, setSaindo] = useState(false), [peds, setPeds] = useState(null);
+  const S = useLoja(), nav = useNavigate(), [sp] = useSearchParams(), c = S.conta || {};
+  const [nome, setNome] = useState(c.nome || ""), [tel, setTel] = useState(fmtTel(c.telefone || "")), [pm, setPm] = useState(null), [em, setEm] = useState(null);
+  const [e, setE] = useState({ cep: "", rua: "", num: "", comp: "", bairro: "", cidade: "", uf: "" }), [sa, setSa] = useState(""), [sn, setSn] = useState(""), [sm, setSm] = useState(null), [lm, setLm] = useState(null), [xs, setXs] = useState("");
+  const [confSair, setConfSair] = useState(false), [saindo, setSaindo] = useState(false), [peds, setPeds] = useState(null), [ab, setAb] = useState(() => sp.get("sec") || "");
   const { d: fid } = useFidelidade();
   useEffect(() => { setNome(c.nome || ""); setTel(fmtTel(c.telefone || "")); }, [S.conta]);
   useEffect(() => { api.get("/api/conta/pedidos").then((l) => setPeds([...(l || [])].sort((a, b) => String(b.criado).localeCompare(String(a.criado))))).catch(() => setPeds([])); }, []);
-  const ends = c.enderecos || [], sec = SECOES.some((x) => x[0] === sp.get("sec")) ? sp.get("sec") : "geral";
-  const setSec = (k) => { setSp(k === "geral" ? {} : { sec: k }, { replace: true }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const abrir = (k) => setAb((x) => (x === k ? "" : k));
+  const ends = c.enderecos || [];
   const cepChange = async (x) => { const f = fmtCep(x); setE((o) => ({ ...o, cep: f })); const d = soDigitos(f); if (d.length === 8) { try { const r = await api.get(`/api/cep/${d}`, { auth: false }); setE((o) => ({ ...o, rua: r.rua || o.rua, bairro: r.bairro || o.bairro, cidade: r.cidade || o.cidade, uf: r.uf || o.uf })); } catch (er) {} } };
   const k = (n) => (x) => setE((o) => ({ ...o, [n]: n === "uf" ? x.toUpperCase().slice(0, 2) : x }));
   const sairAgora = async () => { setSaindo(true); await sair(); setSaindo(false); setConfSair(false); toast("Você saiu da conta"); nav("/", { replace: true }); };
-  const pt = (fid && fid.pontos) || {}, nv = nivelDe(pt.ganhos || 0), primeiro = (c.nome || "").trim().split(/\s+/)[0];
-  const ult = peds && peds[0];
+  const pt = (fid && fid.pontos) || {}, nv = nivelDe(pt.ganhos || 0), ind = (fid && fid.indicacao) || {};
+  const link = `${SITE}/?cupom=${encodeURIComponent(ind.codigo || "")}`, msg = `Comprei minha camisa na MjStore e recomendo! Use meu cupom ${ind.codigo} e ganhe 10% de desconto na sua primeira compra: ${link}`;
+  const salvarDados = async () => { if (nome.trim().length < 3 || soDigitos(tel).length < 10) return setPm({ t: "Informe o nome completo e o telefone com DDD." }); try { await api.put("/api/conta", { nome: nome.trim(), tel: soDigitos(tel) }); await carregarConta(); setPm({ ok: true, t: "Dados salvos." }); } catch (er) { setPm({ t: er.message }); } };
+  const salvarEnd = async () => { try { await api.post("/api/conta/enderecos", { cep: soDigitos(e.cep), rua: e.rua.trim(), numero: e.num.trim(), comp: e.comp.trim(), bairro: e.bairro.trim(), cidade: e.cidade.trim(), uf: e.uf.trim().toUpperCase(), rotulo: "" }); await carregarConta(); setE({ cep: "", rua: "", num: "", comp: "", bairro: "", cidade: "", uf: "" }); setEm(null); setAb("ends"); toast("Endereço salvo"); } catch (er) { setEm({ t: er.message }); } };
+  const baixar = async () => { try { const d = await api.get("/api/conta/dados"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" })); a.download = "meus-dados-mjstore.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Arquivo baixado"); } catch (er) { toast(er.message); } };
   return (
-    <div className="wrap page pf">
-      <motion.header className="pf__hero" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .45, ease: [.22, 1, .36, 1] }}>
-        <span className="pf__av" aria-hidden="true">{(c.nome || c.email || "?").trim().charAt(0).toUpperCase()}</span>
-        <div className="pf__who"><small>Olá{primeiro ? "," : ""}</small><h1>{primeiro || "Minha conta"}</h1><span>{c.email}</span></div>
-        <Link to="/pontos" className="pf__pts"><span className={"pts__chip pts__chip--" + nv.atual.id}>{nv.atual.nome}</span><b>{fid ? (pt.saldo || 0).toLocaleString("pt-BR") : "…"}<small> pts</small></b><em>Resgatar pontos →</em></Link>
-        <button className="pf__sair" onClick={() => setConfSair(true)}><Ic d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" />Sair</button>
+    <div className="wrap page pf pf2">
+      <motion.header className="pf2__top" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}>
+        <span className="pf2__av" aria-hidden="true">{(c.nome || c.email || "?").trim().charAt(0).toUpperCase()}</span>
+        <h1>{c.nome || "Minha conta"}</h1>
+        <p>{c.email}</p>
       </motion.header>
 
-      <div className="pf__body">
-        <nav className="pf__nav" aria-label="Menu da conta">
-          {SECOES.map(([id, l, d]) => <button key={id} className={"pf__tab" + (sec === id ? " on" : "")} aria-current={sec === id ? "page" : undefined} onClick={() => setSec(id)}>
-            {sec === id && <motion.span layoutId="pf-pill" className="pf__pill" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}<Ic d={d} /><span>{l}</span></button>)}
-          <Link className="pf__tab" to="/pontos"><Ic d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21l1.4-7L2 9.3l7-.8z" /><span>Resgatar pontos</span></Link>
-          <button className="pf__tab pf__tab--sair" onClick={() => setConfSair(true)}><Ic d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11" /><span>Sair da conta</span></button>
-        </nav>
+      <Grupo t="Minha MjStore">
+        <Linha ic={I.pts} t="Pontos" v={fid ? <><span className={"pts__chip pts__chip--" + nv.atual.id}>{nv.atual.nome}</span> {(pt.saldo || 0).toLocaleString("pt-BR")} pts</> : "…"} to="/pontos" />
+        <Linha ic={I.ped} t="Pedidos" v={peds ? peds.length : "…"} aberta={ab === "pedidos"} onClick={() => abrir("pedidos")}>
+          {peds && peds.length === 0 ? <p className="pf__mut">Você ainda não fez pedidos com esta conta. <Link to="/camisas" className="pf__lk">Ver camisas</Link></p> :
+            (peds || []).map((o) => <Link key={o.id} className="pf2__ped" to={`/pedido/${encodeURIComponent(o.id)}`}><span><b>{o.id}</b><small>{dataHora(o.criado)} · {brl(o.total)}</small></span><span className={"pf__st " + (COR_ST[o.status] || "")}>{stTxt(o.status)}</span></Link>)}
+        </Linha>
+        <Linha ic={I.fav} t="Favoritas" v={(S.favs || []).length} to="/favoritos" />
+        <Linha ic={I.ind} t="Indique e ganhe" v={fid ? `${ind.usos || 0} ${ind.usos === 1 ? "amigo" : "amigos"}` : "…"} aberta={ab === "ind"} onClick={() => abrir("ind")}>
+          <p className="pf__mut">Seu amigo ganha 10% na primeira compra. Quando o pedido dele for pago, você ganha R$ 20.</p>
+          <div className="pf2__sub">
+            <button type="button" onClick={() => copiarTxt(ind.codigo || "", "Cupom copiado")}><Ic d={I.cop} /><span>Seu cupom</span><b>{ind.codigo || "…"}</b></button>
+            <a href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"><Ic d={I.wpp} /><span>Enviar pelo WhatsApp</span></a>
+            <button type="button" onClick={() => copiarTxt(link, "Link copiado")}><Ic d={I.lnk} /><span>Copiar link de convite</span></button>
+            {(ind.premios || []).map((x) => <button type="button" key={x.cupom} onClick={() => copiarTxt(x.cupom, "Cupom copiado")}><Ic d={I.pts} /><span>Prêmio de R$ 20</span><b>{x.cupom}</b></button>)}
+          </div>
+        </Linha>
+      </Grupo>
 
-        <motion.div key={sec} className="pf__c" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .25 }}>
-          <h2 className="pf__t">{SECOES.find((x) => x[0] === sec)[1]}</h2>
+      <Grupo t="Dados pessoais">
+        <Linha ic={I.pes} t="Nome e telefone" v={c.nome ? (c.telefone ? fmtTel(c.telefone) : "Falta o telefone") : "Completar"} aberta={ab === "dados"} onClick={() => abrir("dados")}>
+          <Campo rotulo="Nome completo" v={nome} set={setNome} autoComplete="name" /><Campo rotulo="Telefone / WhatsApp" v={tel} set={(x) => setTel(fmtTel(x))} inputMode="tel" autoComplete="tel" /><Msg m={pm} />
+          <button className="btn btn--gold btn--block" onClick={salvarDados}>Salvar</button>
+        </Linha>
+        <Linha ic={I.end} t="Endereços" v={ends.length} aberta={ab === "ends"} onClick={() => abrir("ends")}>
+          {ends.map((x) => <div className="pf2__end" key={x.id}><span><b>{x.rua}, {x.numero}{x.comp ? " - " + x.comp : ""}</b><small>{x.bairro} · {x.cidade}/{x.uf} · CEP {fmtCep(x.cep)}</small></span><button className="pf__x" onClick={async () => { try { await api.del(`/api/conta/enderecos/${x.id}`); await carregarConta(); toast("Endereço removido"); } catch (er) { toast(er.message); } }}>Remover</button></div>)}
+          <p className="pf2__lbl">{ends.length ? "Novo endereço" : "Nenhum endereço salvo. Adicione um:"}</p>
+          <Campo rotulo="CEP" v={e.cep} set={cepChange} inputMode="numeric" maxLength={9} /><Campo rotulo="Rua" v={e.rua} set={k("rua")} /><div className="g2"><Campo rotulo="Número" v={e.num} set={k("num")} /><Campo rotulo="Complemento" v={e.comp} set={k("comp")} /></div><div className="g2"><Campo rotulo="Bairro" v={e.bairro} set={k("bairro")} /><Campo rotulo="Cidade" v={e.cidade} set={k("cidade")} /></div><Campo rotulo="UF" v={e.uf} set={k("uf")} maxLength={2} /><Msg m={em} />
+          <button className="btn btn--gold btn--block" onClick={salvarEnd}>Salvar endereço</button>
+        </Linha>
+        <Linha ic={I.pes} t="E-mail" v={c.email} onClick={() => toast("Para trocar o e-mail, fale com a loja no WhatsApp.")} />
+      </Grupo>
 
-          {sec === "geral" && <div className="pf__g">
-            <Link to="/pontos" className="pf__card pf__card--pts">
-              <div className="pf__card-h"><span>Pontos MjStore</span><span className={"pts__chip pts__chip--" + nv.atual.id}>{nv.atual.nome}</span></div>
-              <b className="pf__big">{fid ? (pt.saldo || 0).toLocaleString("pt-BR") : "…"}<small> pts</small></b>
-              <div className="pts__bar"><i style={{ width: `${nv.pct}%` }} /></div>
-              <small className="pf__mut">{nv.prox ? `Faltam ${nv.falta.toLocaleString("pt-BR")} pts para ${nv.prox.nome}` : "Você está no nível máximo"}</small>
-              <span className="pf__cta">Ver prêmios →</span>
-            </Link>
-            <div className="pf__card">
-              <div className="pf__card-h"><span>Último pedido</span>{ult && <span className={"pf__st " + (COR_ST[ult.status] || "")}>{stTxt(ult.status)}</span>}</div>
-              {peds === null ? <div className="pf__sk" /> : ult ? <>
-                <b className="pf__big pf__big--s">{ult.id}</b>
-                <small className="pf__mut">{dataHora(ult.criado)} · {brl(ult.total)}</small>
-                <div className="pf__row"><Link className="btn btn--sm btn--gold" to={`/pedido/${encodeURIComponent(ult.id)}`}>{ult.status === "aguardando" ? "Pagar agora" : "Acompanhar"}</Link><button className="btn btn--sm btn--light" onClick={() => setSec("pedidos")}>Todos os pedidos</button></div>
-              </> : <><p className="pf__mut">Você ainda não fez pedidos com esta conta.</p><Link className="btn btn--sm btn--gold" to="/camisas">Ver camisas</Link></>}
-            </div>
-            <div className="pf__mini">
-              {[["pedidos", "Pedidos", peds ? peds.length : "…"], ["ends", "Endereços", ends.length], ["ind", "Indicações", fid && fid.indicacao ? fid.indicacao.usos || 0 : "…"]].map(([id, l, n]) =>
-                <button key={id} onClick={() => setSec(id)}><b>{n}</b><span>{l}</span></button>)}
-              <Link to="/favoritos"><b>{(S.favs || []).length}</b><span>Favoritas</span></Link>
-            </div>
-            {!c.nome || !c.telefone ? <button className="pf__aviso" onClick={() => setSec("dados")}><Ic d="M12 8v5m0 3v.01M12 3 2 21h20z" /><span>Complete seus dados para agilizar as próximas compras.</span><em>Completar →</em></button> : null}
-          </div>}
+      <Grupo t="Segurança e privacidade">
+        <Linha ic={I.sen} t="Trocar senha" aberta={ab === "seg"} onClick={() => abrir("seg")}>
+          <p className="pf__mut">Depois de trocar a senha, você entra de novo com a senha nova.</p>
+          <Campo rotulo="Senha atual" v={sa} set={setSa} type="password" autoComplete="current-password" /><Campo rotulo="Nova senha (10+ caracteres, com letras e números)" v={sn} set={setSn} type="password" autoComplete="new-password" /><Msg m={sm} />
+          <button className="btn btn--gold btn--block" onClick={async () => { try { await api.post("/api/conta/senha", { atual: sa, nova: sn }); setSm({ ok: true, t: "Senha alterada. Entre de novo." }); await sair(); setTimeout(() => nav("/conta", { replace: true }), 900); } catch (er) { setSm({ t: er.message }); } }}>Trocar senha</button>
+        </Linha>
+        <Linha ic={I.bai} t="Baixar meus dados" onClick={baixar} />
+        <Linha ic={I.exc} t="Excluir minha conta" perigo aberta={ab === "exc"} onClick={() => abrir("exc")}>
+          <p className="pf__mut">A conta e os dados pessoais são apagados. Pedidos em andamento continuam sendo entregues.</p>
+          <Campo rotulo="Digite sua senha para confirmar" v={xs} set={setXs} type="password" /><Msg m={lm} />
+          <button className="btn btn--block cfm__perigo" onClick={async () => { try { await api.del("/api/conta", { senha: xs }); await sair(); nav("/", { replace: true }); } catch (er) { setLm({ t: er.message }); } }}>Excluir conta</button>
+        </Linha>
+      </Grupo>
 
-          {sec === "pedidos" && <div className="pf__list">
-            {peds === null ? <div className="pf__sk" /> : peds.length === 0 ? <div className="pf__vazio"><b>Nenhum pedido ainda</b><p>Quando você comprar com esta conta, os pedidos aparecem aqui.</p><Link className="btn btn--gold btn--sm" to="/camisas">Ver camisas</Link></div> :
-              peds.map((o) => <Link key={o.id} className="pf__ped" to={`/pedido/${encodeURIComponent(o.id)}`}><div><b>{o.id}</b><small>{dataHora(o.criado)}</small></div><span className={"pf__st " + (COR_ST[o.status] || "")}>{stTxt(o.status)}</span><b>{brl(o.total)}</b></Link>)}
-          </div>}
-
-          {sec === "ind" && <Fidelidade soIndicacao />}
-
-          {sec === "dados" && (<div className="pf__box"><Campo rotulo="Nome completo" v={nome} set={setNome} autoComplete="name" /><Campo rotulo="Telefone / WhatsApp" v={tel} set={(x) => setTel(fmtTel(x))} inputMode="tel" autoComplete="tel" /><label className="field"><span>E-mail</span><input value={c.email || ""} disabled /></label><Msg m={pm} />
-          <button className="btn btn--gold" onClick={async () => { if (nome.trim().length < 3 || soDigitos(tel).length < 10) return setPm({ t: "Informe o nome completo e o telefone com DDD." }); try { await api.put("/api/conta", { nome: nome.trim(), tel: soDigitos(tel) }); await carregarConta(); setPm({ ok: true, t: "Dados salvos." }); } catch (er) { setPm({ t: er.message }); } }}>Salvar dados</button></div>)}
-
-          {sec === "ends" && (<div className="pf__box">
-            {ends.length ? <div className="pf__ends">{ends.map((x) => <div className="pf__end" key={x.id}><Ic d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Zm0-9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" /><span><b>{x.rua}, {x.numero}{x.comp ? " - " + x.comp : ""}</b><small>{x.bairro} · {x.cidade}/{x.uf} · CEP {fmtCep(x.cep)}</small></span><button className="pf__x" onClick={async () => { try { await api.del(`/api/conta/enderecos/${x.id}`); await carregarConta(); toast("Endereço removido"); } catch (er) { toast(er.message); } }}>Remover</button></div>)}</div> : <p className="pf__mut">Nenhum endereço salvo. O endereço da sua próxima compra fica salvo aqui.</p>}
-            {!fe ? <button className="btn btn--light" style={{ marginTop: 14 }} onClick={() => setFe(true)}>+ Adicionar endereço</button> :
-            <div className="pf__form"><Campo rotulo="CEP" v={e.cep} set={cepChange} inputMode="numeric" maxLength={9} /><Campo rotulo="Rua" v={e.rua} set={k("rua")} /><div className="g2"><Campo rotulo="Número" v={e.num} set={k("num")} /><Campo rotulo="Complemento" v={e.comp} set={k("comp")} /></div><div className="g2"><Campo rotulo="Bairro" v={e.bairro} set={k("bairro")} /><Campo rotulo="Cidade" v={e.cidade} set={k("cidade")} /></div><Campo rotulo="UF" v={e.uf} set={k("uf")} maxLength={2} /><Msg m={em} />
-              <div className="pf__row"><button className="btn btn--gold" onClick={async () => { try { await api.post("/api/conta/enderecos", { cep: soDigitos(e.cep), rua: e.rua.trim(), numero: e.num.trim(), comp: e.comp.trim(), bairro: e.bairro.trim(), cidade: e.cidade.trim(), uf: e.uf.trim().toUpperCase(), rotulo: "" }); await carregarConta(); setFe(false); setEm(null); toast("Endereço salvo"); } catch (er) { setEm({ t: er.message }); } }}>Salvar endereço</button><button className="btn btn--light" onClick={() => { setFe(false); setEm(null); }}>Cancelar</button></div></div>}</div>)}
-
-          {sec === "seg" && (<div className="pf__box"><p className="pf__mut" style={{ marginBottom: 12 }}>Depois de trocar a senha, você entra de novo com a senha nova.</p><Campo rotulo="Senha atual" v={sa} set={setSa} type="password" autoComplete="current-password" /><Campo rotulo="Nova senha (10+ caracteres, com letras e números)" v={sn} set={setSn} type="password" autoComplete="new-password" /><Msg m={sm} />
-          <button className="btn btn--gold" onClick={async () => { try { await api.post("/api/conta/senha", { atual: sa, nova: sn }); setSm({ ok: true, t: "Senha alterada. Entre de novo." }); await sair(); setTimeout(() => nav("/conta", { replace: true }), 900); } catch (er) { setSm({ t: er.message }); } }}>Trocar senha</button></div>)}
-
-          {sec === "priv" && (<div className="pf__box"><p className="pf__mut" style={{ marginBottom: 14 }}>Você pode baixar tudo o que guardamos sobre você ou excluir a conta (LGPD).</p><Msg m={lm} />
-          <div className="pf__row">
-            <button className="btn btn--light" onClick={async () => { try { const d = await api.get("/api/conta/dados"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" })); a.download = "meus-dados-mjstore.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); } catch (er) { setLm({ t: er.message }); } }}>Baixar meus dados</button>
-            <button className="btn btn--light pf__perigo" onClick={() => setFx(true)}>Excluir minha conta</button></div>
-          {fx && <div className="pf__form"><Campo rotulo="Digite sua senha para excluir a conta" v={xs} set={setXs} type="password" /><button className="btn cfm__perigo" onClick={async () => { try { await api.del("/api/conta", { senha: xs }); await sair(); nav("/", { replace: true }); } catch (er) { setLm({ t: er.message }); } }}>Confirmar exclusão</button></div>}</div>)}
-        </motion.div>
-      </div>
+      <Grupo>
+        <Linha ic={I.sai} t="Sair da conta" perigo onClick={() => setConfSair(true)} />
+      </Grupo>
 
       <Confirmar aberto={confSair} titulo="Sair da conta?" texto="Você vai precisar entrar de novo para ver seus pedidos e pontos. A sua sacola continua salva neste aparelho."
         icone={IconeSair} perigo confirmar="Sim, sair" cancelar="Continuar conectado" ocupado={saindo} onConfirmar={sairAgora} onFechar={() => setConfSair(false)} />
