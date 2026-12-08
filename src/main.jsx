@@ -13,3 +13,8 @@ import Erro from "./components/Erro.jsx";
 // Na prévia (arquivo único, dentro de uma moldura) a navegação fica em memória; em produção usa URLs normais.
 const Roteador = PREVIA ? MemoryRouter : BrowserRouter;
 createRoot(document.getElementById("root")).render(<React.StrictMode><Erro><Roteador><App /></Roteador></Erro></React.StrictMode>);
+
+// Cópia local do site (fotos e arquivos) para abrir mais rápido nas próximas visitas.
+if (!PREVIA && typeof navigator !== "undefined" && "serviceWorker" in navigator && location.protocol === "https:") {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+}

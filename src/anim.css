@@ -1,9 +1,10 @@
 /* ===== Microanimações e transições (computador e celular) ===== */
 
 /* Botão do WhatsApp: escondido durante a abertura e o carregamento, aparece suave depois */
-.fab,.mj-whatsapp{transition:opacity .45s ease,transform .2s ease,bottom .25s ease!important}
-html.intro-vis .fab,html.intro-vis .mj-whatsapp,
-body:has(.ldgm:not(.ldgm--saida)) .fab,body:has(.ldgm:not(.ldgm--saida)) .mj-whatsapp,
+.fab,.mj-whatsapp{transition:opacity .45s ease .25s,visibility 0s linear .25s,transform .2s ease,bottom .25s ease!important}
+html.intro-vis .fab,html.intro-vis .mj-whatsapp,html.ldgm-vis .fab,html.ldgm-vis .mj-whatsapp{transition:none!important}
+html.intro-vis .fab,html.intro-vis .mj-whatsapp,html.ldgm-vis .fab,html.ldgm-vis .mj-whatsapp,
+body:has(.ldgm) .fab,body:has(.ldgm) .mj-whatsapp,
 body:has(.foco) .fab,body:has(.foco) .mj-whatsapp,body:has(.filt.open) .mj-whatsapp,body:has(.ad) .mj-whatsapp{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 
 @media (prefers-reduced-motion:no-preference){

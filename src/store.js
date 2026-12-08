@@ -30,12 +30,19 @@ export const useLoja = () => { useSyncExternalStore(ouvir, () => versao); return
 export function salvar() {
   try { localStorage.setItem(KEY, JSON.stringify({ cart: S.cart, consent: S.consent, dispositivo: S.dispositivo, pedidosLocais: S.pedidosLocais, temSessao: S.temSessao, comparar: S.comparar })); } catch (e) {}
 }
+// Cópia local do catálogo: quem já visitou a loja vê as camisas na hora; a versão nova chega logo depois, sem piscar.
+const CAT_KEY = "mjstore:cat1";
+function aplicarCatalogo(p, v, t, l) { S.produtos = p.map(adaptar); S.byId = Object.fromEntries(S.produtos.map((x) => [x.id, x])); S.vit = v; S.times = t.map(adaptarTime); S.loja = l; S.catStatus = "ok"; }
 export async function carregarCatalogo() {
-  S.catStatus = "carregando"; avisar();
+  let local = null;
+  if (!PREVIA && S.catStatus !== "ok") { try { local = JSON.parse(localStorage.getItem(CAT_KEY) || "null"); } catch (e) {} }
+  if (local && Array.isArray(local.p) && local.p.length) { try { aplicarCatalogo(local.p, local.v || [], local.t || [], local.l || {}); avisar(); carregarOferta(); } catch (e) { local = null; } }
+  if (S.catStatus !== "ok") { S.catStatus = "carregando"; avisar(); }
   try {
     const [p, v, t, l] = await Promise.all([api.get("/api/produtos", { auth: false }), api.get("/api/vitrines", { auth: false }), api.get("/api/times", { auth: false }), api.get("/api/loja", { auth: false })]);
-    S.produtos = p.map(adaptar); S.byId = Object.fromEntries(S.produtos.map((x) => [x.id, x])); S.vit = v; S.times = t.map(adaptarTime); S.loja = l; S.catStatus = "ok";
-  } catch (e) { S.catStatus = "erro"; }
+    aplicarCatalogo(p, v, t, l);
+    if (!PREVIA) { try { localStorage.setItem(CAT_KEY, JSON.stringify({ p, v, t, l, em: Date.now() })); } catch (e) {} }
+  } catch (e) { if (S.catStatus !== "ok") S.catStatus = "erro"; }
   avisar();
   carregarOferta();
 }

@@ -19,6 +19,8 @@ export const carregando = {
 export default function Carregando() {
   const [e, setE] = useState(atual);
   useEffect(() => { ouvintes.add(setE); return () => ouvintes.delete(setE); }, []);
+  // Enquanto a cortina existir (inclusive dissolvendo), o botão do WhatsApp fica escondido; volta só com a página pronta.
+  useEffect(() => { document.documentElement.classList.toggle("ldgm-vis", !!e); }, [!!e]);
   useEffect(() => {
     if (!e) return;
     document.body.style.overflow = e.saida ? "" : "hidden";
