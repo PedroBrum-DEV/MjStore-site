@@ -10,7 +10,7 @@ import Favoritos from "./pages/Favoritos.jsx";
 import Carrinho from "./pages/Carrinho.jsx";
 import Carregando from "./components/Carregando.jsx";
 import Toasts from "./components/Toasts.jsx";
-import { Time, Comparar, BarraComparar, Quiz, CupomBoasVindas } from "./pages/Extras.jsx";
+import { Time, Quiz, CupomBoasVindas } from "./pages/Extras.jsx";
 import { Atendente, Torcida, Qualidade } from "./components/Diferenciais.jsx";
 import Progresso from "./components/Progresso.jsx";
 import PedidoPendente from "./components/PedidoPendente.jsx";
@@ -81,7 +81,6 @@ export default function App() {
           <Route path="/pedidos" element={<Pedidos />} />
           <Route path="/rastreio" element={<Rastreio />} />
           <Route path="/time/:k" element={<Time />} />
-          <Route path="/comparar" element={<Comparar />} />
           <Route path="/quiz" element={<Quiz />} />
           <Route path="/torcida" element={<Torcida />} />
           <Route path="/qualidade" element={<Qualidade />} />
@@ -95,7 +94,6 @@ export default function App() {
       </motion.main>
       </AnimatePresence>
       </MotionConfig>
-      <BarraComparar />
       <CupomBoasVindas />
       <Footer onPriv={() => setConsent(true)} />
       <Consent mostrar={consent} fechar={() => setConsent(false)} />

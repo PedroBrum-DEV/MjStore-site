@@ -614,3 +614,16 @@ a.pf__card:hover{transform:translateY(-3px);box-shadow:0 20px 40px -28px rgba(0,
   .pts__fav{position:static;justify-self:start;margin-bottom:4px}
   .pts__cup{grid-template-columns:1fr auto;gap:8px 12px}.pts__cup code{grid-row:2;justify-self:start}
 }
+
+/* painel: recompensas */
+.pr__f{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 14px;margin-top:12px;align-items:end}
+.pr__n{grid-column:span 2}
+.pr__f .check{margin:6px 0}
+.pr__b{grid-column:1/-1;display:flex;gap:10px;margin-top:6px}
+.pr__l{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.pr__l li{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px}
+.pr__l li.off{opacity:.55}
+.pr__pts{display:grid;justify-items:center;min-width:64px;padding:6px 8px;border-radius:10px;background:#111;color:#fff}.pr__pts b{font:800 17px var(--b)}.pr__pts small{font-size:11px;opacity:.7}
+.pr__i b{display:block;font-size:15px}.pr__i small{color:var(--ink3);font-size:13px}.pr__i em{font-style:normal;color:#c8262e;font-weight:600}
+.pr__ac{display:flex;gap:12px}
+@media (max-width:720px){.pr__f{grid-template-columns:1fr 1fr}.pr__n{grid-column:1/-1}.pr__l li{grid-template-columns:auto 1fr}.pr__ac{grid-column:1/-1}}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Provador from "../components/Provador.jsx";
 import { Avaliacoes, ResumoNota, AvisoEstoque, useAvaliacoes, KIT } from "../components/Comunidade.jsx";
-import { BotaoComparar, SeloLoja } from "./Extras.jsx";
+import { SeloLoja } from "./Extras.jsx";
 import { HistoriaCamisa, estimativa, cepGuardado, guardarCep } from "../components/Diferenciais.jsx";
 import { interesse } from "../engaja.js";
 import { regiao, nomeTime } from "../regioes.js";
@@ -79,7 +79,7 @@ export default function Produto() {
             <p style={{ textAlign: "center", fontSize: 14, color: dica ? "var(--red)" : "var(--ink3)", minHeight: 20 }} aria-live="polite">{dica || (out ? "" : "Escolha um tamanho para continuar.")}</p>
           </div>
           </div>
-          <div className="pdp__extra"><BotaoComparar id={p.id} />{p.k && <Link className="pdp__time" to={`/time/${p.k}`}>Ver tudo de {nomeTime(p)} →</Link>}</div>
+          <div className="pdp__extra">{p.k && <Link className="pdp__time" to={`/time/${p.k}`}>Ver tudo de {nomeTime(p)} →</Link>}</div>
           <SeloLoja compacto />
           <div className="facts">{[["Edição", p.g], ["Cor", p.cor], ["Envio", p.e]].filter((x) => x[1]).map(([a, b]) => <div key={a}><b>{a}</b>{b}</div>)}</div>
           <CalcFrete p={p} />

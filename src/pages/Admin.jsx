@@ -72,6 +72,7 @@ const ICO = {
   pedidos: ["M6 3h12l2 5v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8l2-5Z", "M4 8h16", "M9 12a3 3 0 0 0 6 0"],
   produtos: "M8 3 3 6l2 4 2-1v12h10V9l2 1 2-4-5-3a4 4 0 0 1-8 0Z",
   cupons: ["M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v3Z", "M14 5v2m0 3v2m0 3v2"],
+  recompensas: ["M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21l1.4-7L2 9.3l7-.8z"],
   pix: ["M12 3 4 8v5c0 4 3.4 7 8 8 4.6-1 8-4 8-8V8l-8-5Z", "m9 12 2.2 2.2L15.5 10"],
   relogio: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z", "M12 7v5l3 2"],
   caixa: ["M3 8l9-5 9 5v8l-9 5-9-5V8Z", "M3 8l9 5 9-5", "M12 13v8"],
@@ -492,7 +493,7 @@ function linkWhats(d) {
 
 /* ───────── vendas (relatório) ───────── */
 async function chamarExtras(rota, opts = {}) {
-  if (PREVIA) { const r = rota.split("?")[0]; return r === "/admin/relatorio" ? relatorioExemplo() : r === "/admin/config" ? { email_dono: "" } : r === "/admin/jogos" ? { jogos: [] } : r === "/admin/historias" ? { historias: [] } : { avaliacoes: [], ok: true }; }
+  if (PREVIA) { const r = rota.split("?")[0]; return r === "/admin/relatorio" ? relatorioExemplo() : r === "/admin/config" ? { email_dono: "" } : r === "/admin/jogos" ? { jogos: [] } : r === "/admin/historias" ? { historias: [] } : r === "/admin/premios" ? { premios: PREMIOS_EX } : { avaliacoes: [], ok: true }; }
   const ir = () => fetch(EXTRAS_URL + rota, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (tokenAdm() || ""), ...(opts.headers || {}) } });
   let r = await ir();
   if (r.status === 401 && (await renovarAdm())) r = await ir();
@@ -645,11 +646,59 @@ function HistoriasAdm({ prods, falha }) {
   );
 }
 
+/* ───────── recompensas: prêmios que o cliente troca por pontos (aparecem em /pontos) ───────── */
+const PREMIOS_EX = [{ id: "d10", nome: "R$ 10 de desconto", descricao: "Em qualquer compra.", pontos: 100, tipo: "fix", valor: 10, minimo: 0, validade_dias: 90, icone: "cupom", destaque: false, ativo: true, resgates: 3 }, { id: "camisa", nome: "Camisa grátis", descricao: "Uma camisa de até R$ 249,90 por nossa conta.", pontos: 2000, tipo: "fix", valor: 249.9, minimo: 0, validade_dias: 90, icone: "camisa", destaque: true, ativo: true, resgates: 0 }];
+const VAZIO_PR = { id: "", nome: "", descricao: "", pontos: "", tipo: "fix", valor: "", minimo: "0", validade_dias: "90", icone: "cupom", destaque: false, ativo: true };
+const TIPO_PR = { fix: "Desconto em R$", pct: "Desconto em %", fr: "Frete grátis" };
+const ICONE_PR = { cupom: "Cupom", frete: "Caminhão", pct: "Porcentagem", camisa: "Camisa", conjunto: "Conjunto", presente: "Presente" };
+function RecompensasAdm({ falha }) {
+  const [l, setL] = useState(null), [f, setF] = useState(VAZIO_PR), [m, setM] = useState(null), [busy, setBusy] = useState(false);
+  useEffect(() => { chamarExtras("/admin/premios").then((j) => setL(j.premios || [])).catch((e) => { setL([]); falha(e); }); }, []);
+  const s = (k) => (e) => setF((o) => ({ ...o, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const editar = (p) => { setF({ ...p, pontos: String(p.pontos), valor: String(p.valor), minimo: String(p.minimo), validade_dias: String(p.validade_dias) }); setM(null); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const salvar = async (e) => { e.preventDefault(); if (busy) return; setBusy(true); setM(null);
+    try { const j = await chamarExtras("/admin/premios", { method: "POST", body: JSON.stringify({ ...f, pontos: Number(f.pontos), valor: Number(String(f.valor).replace(",", ".")) || 0, minimo: Number(String(f.minimo).replace(",", ".")) || 0, validade_dias: Number(f.validade_dias) }) }); setL(j.premios || []); setM({ ok: true, t: f.id ? "Prêmio atualizado. Já aparece na página de pontos." : "Prêmio criado. Já aparece na página de pontos." }); setF(VAZIO_PR); }
+    catch (x) { setM({ t: msgErro(x) }); } setBusy(false); };
+  const alternar = async (p) => { try { const j = await chamarExtras("/admin/premios", { method: "POST", body: JSON.stringify({ ...p, ativo: !p.ativo }) }); setL(j.premios || []); } catch (x) { setM({ t: msgErro(x) }); } };
+  const remover = async (p) => { if (!window.confirm(`Remover "${p.nome}"? ${p.resgates ? "Como já foi resgatado, ele só fica escondido da loja." : ""}`)) return; try { const j = await chamarExtras(`/admin/premios?id=${encodeURIComponent(p.id)}`, { method: "DELETE" }); setL(j.premios || []); } catch (x) { setM({ t: msgErro(x) }); } };
+  const desc = (p) => (p.tipo === "fr" ? "Frete grátis" : p.tipo === "pct" ? `${Number(p.valor)}% de desconto` : `${brl(p.valor)} de desconto`) + (Number(p.minimo) > 0 ? ` · compras a partir de ${brl(p.minimo)}` : "") + ` · vale ${p.validade_dias} dias`;
+  return (
+    <div className="ad__stack">
+      <section className="ad__card"><h2>{f.id ? "Editar prêmio" : "Novo prêmio"}</h2>
+        <p className="of__dica">Tudo o que você cadastra aqui aparece na página "Resgatar pontos" da loja. Quando o cliente resgata, ele recebe um cupom de uso único com este desconto. Regra: 1 ponto a cada R$ 1 em pedidos pagos.</p>
+        <form className="pr__f" onSubmit={salvar}>
+          <label className="field pr__n"><span>Nome do prêmio</span><input value={f.nome} onChange={s("nome")} maxLength={60} placeholder="Ex.: Camisa grátis" /></label>
+          <label className="field"><span>Pontos necessários</span><input type="number" min="10" value={f.pontos} onChange={s("pontos")} placeholder="2000" /></label>
+          <label className="field"><span>Tipo</span><select value={f.tipo} onChange={s("tipo")}>{Object.entries(TIPO_PR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          {f.tipo !== "fr" && <label className="field"><span>{f.tipo === "pct" ? "Desconto (%)" : "Desconto (R$)"}</span><input inputMode="decimal" value={f.valor} onChange={s("valor")} placeholder={f.tipo === "pct" ? "15" : "249,90"} /></label>}
+          <label className="field"><span>Compra mínima (R$)</span><input inputMode="decimal" value={f.minimo} onChange={s("minimo")} /></label>
+          <label className="field"><span>Validade do cupom (dias)</span><input type="number" min="1" max="365" value={f.validade_dias} onChange={s("validade_dias")} /></label>
+          <label className="field"><span>Ícone</span><select value={f.icone} onChange={s("icone")}>{Object.entries(ICONE_PR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+          <label className="field pr__n"><span>Descrição (aparece no cartão)</span><input value={f.descricao} onChange={s("descricao")} maxLength={160} placeholder="Ex.: Uma camisa de até R$ 249,90 por nossa conta." /></label>
+          <label className="check"><input type="checkbox" checked={!!f.destaque} onChange={s("destaque")} /><span>Destacar como "Mais vantajoso"</span></label>
+          <label className="check"><input type="checkbox" checked={f.ativo !== false} onChange={s("ativo")} /><span>Aparece na loja</span></label>
+          <div className="pr__b"><button className="btn btn--sm" disabled={busy}>{busy ? "Salvando…" : f.id ? "Salvar alterações" : "Criar prêmio"}</button>{f.id && <button type="button" className="btn btn--sm btn--light" onClick={() => { setF(VAZIO_PR); setM(null); }}>Cancelar</button>}</div>
+        </form>
+        {m && <div className={"msg " + (m.ok ? "msg--ok" : "msg--err")} role="status">{m.t}</div>}
+      </section>
+      <section className="ad__card"><h2>Prêmios cadastrados</h2>
+        {!l ? <Esq n={3} /> : !l.length ? <p className="of__vazio">Nenhum prêmio cadastrado.</p> :
+          <ul className="pr__l">{l.map((p) => <li key={p.id} className={p.ativo ? "" : "off"}>
+            <span className="pr__pts"><b>{Number(p.pontos).toLocaleString("pt-BR")}</b><small>pts</small></span>
+            <span className="pr__i"><b>{p.nome}{p.destaque ? " ★" : ""}{!p.ativo && <em> · escondido</em>}</b><small>{desc(p)} · {p.resgates || 0} {p.resgates === 1 ? "resgate" : "resgates"}</small></span>
+            <span className="pr__ac"><button className="line__x" onClick={() => editar(p)}>Editar</button><button className="line__x" onClick={() => alternar(p)}>{p.ativo ? "Esconder" : "Mostrar"}</button><button className="line__x" onClick={() => remover(p)}>Remover</button></span>
+          </li>)}</ul>}
+      </section>
+    </div>
+  );
+}
+
 const ABAS = [
   ["geral", "Visão geral", "Como a loja está indo nos últimos 30 dias"],
   ["pedidos", "Pedidos", "Confira o Pix, separe e envie"],
   ["produtos", "Camisas e estoque", "Preços, tamanhos e o que aparece na loja"],
   ["cupons", "Cupons", "Descontos que você cria para a loja"],
+  ["recompensas", "Recompensas", "Prêmios que o cliente troca por pontos"],
   ["ofertas", "Ofertas", "Camisas em oferta, preço de oferta e prazo"],
   ["vendas", "Vendas", "Gráfico de vendas, tamanhos e dias que mais vendem"],
   ["avaliacoes", "Avaliações", "Aprove as avaliações e fotos dos clientes"],
@@ -686,6 +735,7 @@ export default function Admin() {
           {aba === "vendas" && <Vendas falha={falha} />}
           {aba === "avaliacoes" && <AvaliacoesAdm falha={falha} />}
           {aba === "ferramentas" && <Ferramentas falha={falha} />}
+          {aba === "recompensas" && <RecompensasAdm falha={falha} />}
         </div>
       </div>
       <nav className="ad__tab" aria-label="Seções do painel">{ABAS.map(([k, l]) => <Nav key={k} k={k} l={l} />)}</nav>

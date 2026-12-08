@@ -8,7 +8,6 @@ import { WHATS_NUM } from "../config.js";
 import Arte from "./Arte.jsx";
 
 const CATS = [["sel", "Seleções"], ["clu", "Clubes"], ["con", "Conjuntos"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
-const TIMES = ["flamengo", "corinthians", "palmeiras", "sao-paulo", "santos", "vasco", "fluminense", "botafogo", "gremio", "internacional"];
 const I = {
   quiz: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   cmp: "M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7",
@@ -34,7 +33,6 @@ export default function MenuMobile({ aberto, fechar }) {
   }, [aberto]);
   const cliente = S.sessao.tipo === "cliente", c = S.conta || {}, nome = (c.nome || "").trim().split(" ")[0];
   const cats = CATS.map(([f, n]) => { const l = S.produtos.filter((p) => p.f === f); return { f, n, qtd: l.length, p: l.find((p) => p.disponivel !== false) || l[0] }; }).filter((x) => x.qtd);
-  const times = TIMES.map((id) => ({ id, t: S.times.find((x) => x.id === id) })).filter((x) => x.t && S.produtos.some((p) => p.k === x.id));
   const buscar = (e) => { e.preventDefault(); if (!q.trim()) return; nav(`/camisas?q=${encodeURIComponent(q.trim())}`); setQ(""); fechar(); };
   const nFav = (S.favs || []).length;
   const atalhos = [
@@ -44,7 +42,6 @@ export default function MenuMobile({ aberto, fechar }) {
     cliente && ["/cupons", "Meus cupons", I.cup],
     ["/pontos", "Resgatar pontos", "M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21l1.4-7L2 9.3l7-.8z"],
     ["/quiz", "Qual camisa combina comigo?", I.quiz],
-    ["/comparar", "Comparar camisas", I.cmp],
     ["/torcida", "Torcida MjStore", I.torc],
     ["/qualidade", "Nossa qualidade", I.qual],
   ].filter(Boolean);
@@ -78,16 +75,6 @@ export default function MenuMobile({ aberto, fechar }) {
                 <Link key={x.f} to={`/camisas?f=${x.f}`} className="mm__cat" onClick={fechar}>
                   <span className="mm__cat-img">{x.p && <Arte p={x.p} />}</span>
                   <span className="mm__cat-n"><b>{x.n}</b><small>{x.qtd} {x.f === "con" ? (x.qtd === 1 ? "conjunto" : "conjuntos") : x.qtd === 1 ? "camisa" : "camisas"}</small></span>
-                </Link>))}
-              </div>
-            </motion.section>}
-
-            {times.length > 0 && <motion.section custom={3} variants={item} initial="hidden" animate="show">
-              <h2 className="mm__t">Times brasileiros</h2>
-              <div className="mm__times">{times.map((x) => (
-                <Link key={x.id} to={`/time/${x.id}`} className="mm__time" onClick={fechar}>
-                  <span><img src={`/escudos/${x.id}.webp`} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} /></span>
-                  <small>{x.t.n}</small>
                 </Link>))}
               </div>
             </motion.section>}

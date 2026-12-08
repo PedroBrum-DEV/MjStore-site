@@ -21,6 +21,8 @@ const ICONES = {
   frete: <svg viewBox="0 0 24 24"><path d="M2 6h11v10H2zM13 9h4l4 4v3h-8z" /><circle cx="6.5" cy="17.5" r="1.8" /><circle cx="17.5" cy="17.5" r="1.8" /></svg>,
   pct: <svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.5" /><circle cx="17" cy="17" r="2.5" /><path d="M19 5 5 19" /></svg>,
   camisa: <svg viewBox="0 0 24 24"><path d="m8 3-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3c0 1.7-1.8 3-4 3S8 4.7 8 3Z" /></svg>,
+  conjunto: <svg viewBox="0 0 24 24"><path d="m8 2-4 2.5 1.5 4 1.5-.8V12h10V7.7l1.5.8 1.5-4L16 2c0 1.4-1.8 2.5-4 2.5S8 3.4 8 2ZM7 13h10l-1 9h-3l-1-6-1 6H8z" /></svg>,
+  presente: <svg viewBox="0 0 24 24"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S10 2.5 7.5 3.5 9 7 12 7Zm0 0s2-4.5 4.5-3.5S15 7 12 7Z" /></svg>,
 };
 const valorDe = (p) => (p.tipo === "fr" ? "Frete grátis" : p.tipo === "pct" ? `${Number(p.valor)}% off` : brl(p.valor));
 
