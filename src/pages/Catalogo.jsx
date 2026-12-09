@@ -8,7 +8,7 @@ import { norm } from "../ui.js";
 import { casa } from "../busca.js";
 import { DestaqueCopa } from "./Extras.jsx";
 
-const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"], ["con", "Conjuntos"], ["ovs", "Oversized"], ["per", "Personalizadas"]];
+const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"], ["con", "Conjuntos"]];
 const ORD = [["rel", "Relevância"], ["menor", "Menor preço"], ["maior", "Maior preço"], ["az", "A a Z"]];
 
 export default function Catalogo() {

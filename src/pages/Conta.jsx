@@ -154,6 +154,12 @@ function Painel() {
         <span className="pf2__av" aria-hidden="true">{(c.nome || c.email || "?").trim().charAt(0).toUpperCase()}</span>
         <h1>{c.nome || "Minha conta"}</h1>
         <p>{c.email}</p>
+        <div className="pf2__dk">
+          <Link to="/pontos" className="pf2__pts"><span><small>Seus pontos</small><b>{fid ? (pt.saldo || 0).toLocaleString("pt-BR") : "…"}<i> pts</i></b></span><span className={"pts__chip pts__chip--" + nv.atual.id}>{nv.atual.nome}</span>
+            <span className="pts__bar"><i style={{ width: `${nv.pct}%` }} /></span><em>{nv.prox ? `Faltam ${nv.falta.toLocaleString("pt-BR")} pts para ${nv.prox.nome}` : "Nível máximo"} · Resgatar →</em></Link>
+          <div className="pf2__num"><button onClick={() => setAb("pedidos")}><b>{peds ? peds.length : "…"}</b><span>Pedidos</span></button><Link to="/favoritos"><b>{(S.favs || []).length}</b><span>Favoritas</span></Link><button onClick={() => setAb("ends")}><b>{ends.length}</b><span>Endereços</span></button></div>
+          <button className="pf2__sair" onClick={() => setConfSair(true)}><Ic d={I.sai} />Sair da conta</button>
+        </div>
       </motion.header>
 
       <Grupo t="Minha MjStore">

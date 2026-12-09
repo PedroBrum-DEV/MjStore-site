@@ -186,7 +186,7 @@ function Pedidos({ falha }) {
 }
 
 /* ───────── camisas e estoque ───────── */
-const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["ret", "Retrô"], ["con", "Conjunto"], ["ovs", "Oversized"], ["per", "Personalizada"]];
+const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["ret", "Retrô"], ["con", "Conjunto"]];
 const TAMS = ["PP", "P", "M", "G", "GG", "XXL", "EGG", "XG"];
 const F0 = { nome: "", sub: "", f: "sel", r: "sul", time: "", pais: "", p: "", o: "", tag: "", q: {}, tam: ["P", "M", "G", "GG"], ativo: true };
 const TIPOS_OK = /^image\/(jpeg|png|webp)$/, MAX = 3 * 1024 * 1024;

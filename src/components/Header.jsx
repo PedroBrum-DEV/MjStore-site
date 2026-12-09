@@ -15,7 +15,7 @@ export function Promo() {
   return <div className="promo"><AnimatePresence mode="wait"><motion.div key={i} className="promo__in" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}><span>{PROMOS[i]}</span></motion.div></AnimatePresence></div>;
 }
 
-const NAV = [["/camisas", "Todas"], ["/camisas?f=sel", "Seleções"], ["/camisas?f=clu", "Clubes"], ["/camisas?f=ret", "Retrô"], ["/camisas?f=con", "Conjuntos"], ["/camisas?f=ovs", "Oversized"], ["/camisas?f=per", "Personalizada"], ["/camisas?o=menor", "Ofertas", "hot"], ["/rastreio", "Rastrear pedido"]];
+const NAV = [["/camisas", "Todas"], ["/camisas?f=sel", "Seleções"], ["/camisas?f=clu", "Clubes"], ["/camisas?f=ret", "Retrô"], ["/camisas?f=con", "Conjuntos"], ["/camisas?o=menor", "Ofertas", "hot"], ["/rastreio", "Rastrear pedido"]];
 const Lupa = () => <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
 
 export default function Header() {
@@ -57,6 +57,7 @@ export default function Header() {
                 <Link role="menuitem" to="/conta" className="usr__i"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6" /></svg>Perfil</Link>
                 <Link role="menuitem" to="/favoritos" className="usr__i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.500-4.600-9.500-9.200C1.200 8.600 3 5 6.400 5c2 0 3.700 1.200 5.600 3.300C13.900 6.200 15.600 5 17.600 5 21 5 22.800 8.600 21.500 11.800 19.500 16.400 12 21 12 21Z" /></svg>Favoritos{(S.favs || []).length > 0 && <em>{S.favs.length}</em>}</Link>
                 {S.sessao.tipo === "cliente" && <Link role="menuitem" to="/cupons" className="usr__i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a2 2 0 0 0 0 6v3a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a2 2 0 0 1 0-6V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v3Z" /><path d="M14 5v2m0 3v2m0 3v2" /></svg>Cupons</Link>}
+                <Link role="menuitem" to="/pontos" className="usr__i"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.7 5.8 21l1.4-7L2 9.3l7-.8z" /></svg>Resgatar meus pontos</Link>
               </div>}
             </div>
             <Link id="bag-btn" to="/carrinho" className="ibtn" aria-label={`Sacola, ${n} ${n === 1 ? "item" : "itens"}`}>
