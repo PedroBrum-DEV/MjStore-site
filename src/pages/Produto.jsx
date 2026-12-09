@@ -85,7 +85,7 @@ export default function Produto() {
           <CalcFrete p={p} />
           <div className="acc">
             <HistoriaCamisa id={p.id} />
-            <details><summary>Guia de tamanhos</summary><div className="guide" style={{ marginTop: 10 }}><table><thead><tr><th>Tam.</th><th>Largura</th><th>Altura</th></tr></thead><tbody>{[["P", "50 cm", "68 cm"], ["M", "53 cm", "70 cm"], ["G", "56 cm", "72 cm"], ["GG", "59 cm", "74 cm"], ["XXL", "62 cm", "76 cm"]].map((r) => <tr key={r[0]}>{r.map((c) => <td key={c}>{c}</td>)}</tr>)}</tbody></table></div><p>Medidas aproximadas, em exemplo. Ajuste conforme a tabela real da loja.</p></details>
+            <details><summary>Guia de tamanhos</summary><div className="guide" style={{ marginTop: 10 }}><table><thead><tr><th>Tam.</th><th>Largura</th><th>Altura</th></tr></thead><tbody>{[["P", "50 cm", "68 cm"], ["M", "53 cm", "70 cm"], ["G", "56 cm", "72 cm"], ["GG", "59 cm", "74 cm"], ["G1", "61 cm", "75 cm"], ["XXL", "62 cm", "76 cm"]].map((r) => <tr key={r[0]}>{r.map((c) => <td key={c}>{c}</td>)}</tr>)}</tbody></table></div><p>Medidas aproximadas, em exemplo. Ajuste conforme a tabela real da loja.</p></details>
             <details><summary>Pagamento</summary><p>Pix com desconto ou cartão de crédito em até 12x, na página segura da InfinitePay. O pedido é confirmado sozinho assim que o pagamento é aprovado.</p></details>
             <details><summary>Trocas e devoluções</summary><p>Troca em até 7 dias após o recebimento. <Link to="/legal/trocas" style={{ textDecoration: "underline" }}>Veja as regras</Link>.</p></details>
           </div>

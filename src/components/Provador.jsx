@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 // Provador: a pessoa informa altura e peso e vê como cada tamanho deve vestir (camisa modelo torcedor).
 // Referência média por tamanho (centro da faixa ideal). O peso pesa mais, porque define o tórax.
-const REF = { PP: [158, 52], P: [165, 60], M: [172, 70], G: [178, 80], GG: [185, 91], XG: [190, 102], XGG: [194, 112] };
+const REF = { PP: [158, 52], P: [165, 60], M: [172, 70], G: [178, 80], GG: [185, 91], G1: [190, 102], XXL: [194, 112], XG: [190, 102], XGG: [194, 112] };
 const NIVEIS = [
   [-1.25, "Muito apertado", "mapert"], [-0.5, "Apertado", "apert"], [0.5, "Ideal", "ideal"], [1.5, "Largo", "largo"], [Infinity, "Muito largo", "mlargo"],
 ];
