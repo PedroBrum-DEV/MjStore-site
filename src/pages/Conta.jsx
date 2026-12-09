@@ -128,7 +128,7 @@ function Linha({ ic, t, v, aberta, onClick, to, perigo, children }) {
     </div>
   );
 }
-const Grupo = ({ t, children }) => <section className="pf__gr">{t && <h2>{t}</h2>}<div className="pf__card2">{children}</div></section>;
+const Grupo = ({ t, children, i = 0 }) => <motion.section className="pf__gr" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, delay: .15 + i * .09, ease: [.22, 1, .36, 1] }}>{t && <h2>{t}</h2>}<div className="pf__card2">{children}</div></motion.section>;
 
 function Painel() {
   const S = useLoja(), nav = useNavigate(), [sp] = useSearchParams(), c = S.conta || {};
@@ -150,8 +150,8 @@ function Painel() {
   const baixar = async () => { try { const d = await api.get("/api/conta/dados"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: "application/json" })); a.download = "meus-dados-mjstore.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast("Arquivo baixado"); } catch (er) { toast(er.message); } };
   return (
     <div className="wrap page pf pf2">
-      <motion.header className="pf2__top" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .4 }}>
-        <span className="pf2__av" aria-hidden="true">{(c.nome || c.email || "?").trim().charAt(0).toUpperCase()}</span>
+      <motion.header className="pf2__top" initial={{ opacity: 0, y: 20, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: .55, ease: [.22, 1, .36, 1] }}>
+        <motion.span className="pf2__av" aria-hidden="true" initial={{ scale: .4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 380, damping: 18, delay: .08 }}>{(c.nome || c.email || "?").trim().charAt(0).toUpperCase()}</motion.span>
         <h1>{c.nome || "Minha conta"}</h1>
         <p>{c.email}</p>
         <div className="pf2__dk">
@@ -162,7 +162,7 @@ function Painel() {
         </div>
       </motion.header>
 
-      <Grupo t="Minha MjStore">
+      <Grupo t="Minha MjStore" i={0}>
         <Linha ic={I.pts} t="Pontos" v={fid ? <><span className={"pts__chip pts__chip--" + nv.atual.id}>{nv.atual.nome}</span> {(pt.saldo || 0).toLocaleString("pt-BR")} pts</> : "…"} to="/pontos" />
         <Linha ic={I.ped} t="Pedidos" v={peds ? peds.length : "…"} aberta={ab === "pedidos"} onClick={() => abrir("pedidos")}>
           {peds && peds.length === 0 ? <p className="pf__mut">Você ainda não fez pedidos com esta conta. <Link to="/camisas" className="pf__lk">Ver camisas</Link></p> :
@@ -180,7 +180,7 @@ function Painel() {
         </Linha>
       </Grupo>
 
-      <Grupo t="Dados pessoais">
+      <Grupo t="Dados pessoais" i={1}>
         <Linha ic={I.pes} t="Nome e telefone" v={c.nome ? (c.telefone ? fmtTel(c.telefone) : "Falta o telefone") : "Completar"} aberta={ab === "dados"} onClick={() => abrir("dados")}>
           <Campo rotulo="Nome completo" v={nome} set={setNome} autoComplete="name" /><Campo rotulo="Telefone / WhatsApp" v={tel} set={(x) => setTel(fmtTel(x))} inputMode="tel" autoComplete="tel" /><Msg m={pm} />
           <button className="btn btn--gold btn--block" onClick={salvarDados}>Salvar</button>
@@ -194,7 +194,7 @@ function Painel() {
         <Linha ic={I.pes} t="E-mail" v={c.email} onClick={() => toast("Para trocar o e-mail, fale com a loja no WhatsApp.")} />
       </Grupo>
 
-      <Grupo t="Segurança e privacidade">
+      <Grupo t="Segurança e privacidade" i={2}>
         <Linha ic={I.sen} t="Trocar senha" aberta={ab === "seg"} onClick={() => abrir("seg")}>
           <p className="pf__mut">Depois de trocar a senha, você entra de novo com a senha nova.</p>
           <Campo rotulo="Senha atual" v={sa} set={setSa} type="password" autoComplete="current-password" /><Campo rotulo="Nova senha (10+ caracteres, com letras e números)" v={sn} set={setSn} type="password" autoComplete="new-password" /><Msg m={sm} />
@@ -208,7 +208,7 @@ function Painel() {
         </Linha>
       </Grupo>
 
-      <Grupo>
+      <Grupo i={3}>
         <Linha ic={I.sai} t="Sair da conta" perigo onClick={() => setConfSair(true)} />
       </Grupo>
 
