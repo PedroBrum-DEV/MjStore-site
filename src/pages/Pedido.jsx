@@ -21,6 +21,45 @@ function Relogio({ ate }) {
   return <span className="clock">{d >= 1 ? `Pague em até ${d} d ${h % 24} h` : `Pague em ${String(h).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`}</span>;
 }
 
+const LOJA_END = "Rua Guilherme Vokurka, 181 - Jardim Piracuama, São Paulo - SP, 05763-410";
+const endTxt = (e) => `${e.rua || ""}, ${e.numero || ""}${e.comp ? " - " + e.comp : ""} - ${e.bairro || ""}, ${e.cidade || ""} - ${e.uf || ""}, ${String(e.cep || "").replace(/(\d{5})(\d{3})/, "$1-$2")}`;
+const PIN = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
+const LOJA_IC = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 10h16v10H4zM3 10l2-5h14l2 5M10 20v-5h4v5" /></svg>;
+const WA = <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.1-4.7-4-4.8-4.2-.1-.2-1.2-1.6-1.2-3s.7-2.2 1-2.5c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2z" /></svg>;
+const MOTO = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="6" cy="17" r="3" /><circle cx="18" cy="17" r="3" /><path d="M6 17h5l3-6h3l1 6M14 11l-2-4h-2" /></svg>;
+
+/** Retirada na loja ou Uber Moto: o cliente chama a corrida e manda os dados para a loja no WhatsApp. */
+function EntregaLocal({ p, loja }) {
+  const e = p.endereco || {}, destino = endTxt(e), pago = p.status !== "aguardando", uber = p.frete.id === "uber", nome = (p.cliente || {}).nome || "";
+  const msgWa = uber
+    ? `Olá! Chamei a Uber Moto para o pedido *${p.id}*.\n\n*Coleta (loja):* ${loja}\n*Entrega (cliente):* ${destino}\n*Cliente:* ${nome}\n\n*Motorista:* \n*Placa da moto:* \n*Link da corrida:* `
+    : `Olá! Quero combinar a retirada do pedido *${p.id}* na loja. Nome: ${nome}.`;
+  const wa = `https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(msgWa)}`;
+  const q = (k, v) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`;
+  const uberUrl = "https://m.uber.com/ul/?" + [q("action", "setPickup"), q("pickup[formatted_address]", loja), q("pickup[nickname]", "MjStore"), q("dropoff[formatted_address]", destino)].join("&");
+  const mapa = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(loja);
+  return <motion.div className="entr" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+    <h3>{uber ? "Entrega por Uber Moto" : "Retirada na loja"}</h3>
+    <p>{uber
+      ? (pago ? "Chame a Uber Moto com coleta na loja e depois envie os dados da corrida para a gente pelo WhatsApp. A corrida é paga por você no app da Uber." : "Assim que o pagamento for aprovado, os botões abaixo são liberados para você chamar a Uber Moto.")
+      : (pago ? "Avisamos por e-mail quando o pedido estiver separado. Leve o número do pedido." : "Depois do pagamento, separamos o pedido e avisamos quando estiver pronto para retirar.")}</p>
+    <div className="entr__end">
+      <div>{LOJA_IC}<span><small>{uber ? "Coleta na loja" : "Endereço da loja"}</small>{loja}</span></div>
+      {uber && <div>{PIN}<span><small>Entrega</small>{destino}</span></div>}
+    </div>
+    <div className="entr__bts">
+      {uber ? <>
+        <a className="entr__bt entr__bt--uber" href={uberUrl} target="_blank" rel="noopener noreferrer" aria-disabled={!pago}>{MOTO}Chamar Uber Moto</a>
+        <a className="entr__bt entr__bt--wa" href={wa} target="_blank" rel="noopener noreferrer" aria-disabled={!pago}>{WA}Enviar dados para a loja</a>
+      </> : <>
+        <a className="entr__bt entr__bt--map" href={mapa} target="_blank" rel="noopener noreferrer">{PIN}Ver no mapa</a>
+        <a className="entr__bt entr__bt--wa" href={wa} target="_blank" rel="noopener noreferrer">{WA}Combinar a retirada</a>
+      </>}
+    </div>
+    {uber && pago && <p style={{ fontSize: 13, marginTop: 10, marginBottom: 0 }}>No app da Uber, escolha <b>Moto</b>. Na mensagem do WhatsApp, complete o nome do motorista e a placa antes de enviar.</p>}
+  </motion.div>;
+}
+
 export function Pedido() {
   const S = useLoja(), { id: raw } = useParams(), id = decodeURIComponent(raw), [sp] = useSearchParams(), nav = useNavigate(), [novo] = useState(() => !!sp.get("token"));
   const [p, setP] = useState(null), [tk, setTk] = useState(""), [er, setEr] = useState(""), [info, setInfo] = useState(null), [ev, setEv] = useState([]), [troca, setTroca] = useState(""), pRef = useRef(null);
@@ -48,6 +87,7 @@ export function Pedido() {
   useEffect(() => { if (!p || !p.rastreio) return; api.get(`/api/pedidos/${encodeURIComponent(p.id)}/rastreio`, { auth: false, headers: tk ? { "X-Pedido-Token": tk } : {} }).then((x) => setEv((x.rastreio || {}).eventos || [])).catch(() => {}); }, [p && p.rastreio]);
   if (er) return <div className="wrap page empty"><h2>Pedido não encontrado</h2><p>{er}</p><Link className="btn" to="/pedidos">Meus pedidos</Link></div>;
   if (!p) return <div className="load"><div className="ball" /></div>;
+  const local = !!p.frete && (p.frete.id === "uber" || p.frete.id === "retirada");
   const idx = STATUS.findIndex((x) => x[0] === p.status), canc = p.status === "cancelado", c = p.calculo || {}, e = p.endereco || {}, ag = p.status === "aguardando";
   return (
     <div className="wrap page"><div className="narrow">
@@ -66,17 +106,18 @@ export function Pedido() {
           <p className="ipbox__f">O pedido é confirmado sozinho assim que o pagamento é aprovado, sem precisar mandar comprovante.{p.expira_em ? <> Se não for pago até <b>{dataHora(p.expira_em)}</b>, ele é cancelado.</> : null}</p>
         </motion.div>)}
       {info && <div className={"msg " + (info.ok ? "msg--ok" : "msg--err")} role="status">{info.m}</div>}
+      {!canc && local && <EntregaLocal p={p} loja={(p.frete && p.frete.endereco_loja) || (S.loja && S.loja.endereco_loja) || LOJA_END} />}
       {!canc && <ol className="steps"><motion.div className="steps__fill" initial={{ height: 0 }} animate={{ height: `${Math.max(0, idx) * (100 / (STATUS.length - 1)) * .86}%` }} transition={{ duration: 1, ease: [.2, .8, .2, 1] }} />
         {STATUS.map(([k, l], i) => { const h = (p.historico || []).find((x) => x.status === k); return <li key={k} className={i <= idx ? "on" : ""}><span>{l}</span>{h && <small>{dataHora(h.quando)}</small>}</li>; })}</ol>}
       <div className="panel"><h2>Itens</h2>
         {(p.itens || []).map((x, i) => <div className="row" key={i} style={{ padding: "4px 0" }}><span>{x.qtd}x {/^Conjunto/.test(x.nome || "") ? x.nome : `Camisa ${x.nome}`} ({x.tamanho})</span><span>{brl(x.preco_unit * x.qtd)}</span></div>)}
-        <div className="sum"><div><span>Subtotal</span><span>{brl(c.subtotal)}</span></div>{ipInfo.forma === "pix" && ipInfo.valor_pago != null && Number(c.total) > Number(p.total) && <div><span>Desconto no Pix</span><span>-{brl(Number(c.total) - Number(p.total))}</span></div>}{Number(c.desconto_cupom) > 0 && <div><span>Cupom {p.cupom || ""}</span><span>-{brl(c.desconto_cupom)}</span></div>}<div><span>Frete {(p.frete || {}).nome || ""}</span><span>{Number(c.frete) ? brl(c.frete) : "Grátis"}</span></div><div className="tot"><span>Total</span><span>{brl(p.total)}</span></div></div></div>
+        <div className="sum"><div><span>Subtotal</span><span>{brl(c.subtotal)}</span></div>{ipInfo.forma === "pix" && ipInfo.valor_pago != null && Number(c.total) > Number(p.total) && <div><span>Desconto no Pix</span><span>-{brl(Number(c.total) - Number(p.total))}</span></div>}{Number(c.desconto_cupom) > 0 && <div><span>Cupom {p.cupom || ""}</span><span>-{brl(c.desconto_cupom)}</span></div>}<div><span>{local ? "Entrega " : "Frete "}{(p.frete || {}).nome || ""}</span><span>{Number(c.frete) ? brl(c.frete) : (p.frete || {}).id === "uber" ? "Pago na Uber" : "Grátis"}</span></div><div className="tot"><span>Total</span><span>{brl(p.total)}</span></div></div></div>
       <div className="panel"><h2>Entrega</h2><p style={{ lineHeight: 1.7 }}>{(p.cliente || {}).nome}<br />{e.rua}, {e.numero}{e.comp ? " - " + e.comp : ""}<br />{e.bairro} · {e.cidade}/{e.uf} · CEP {String(e.cep || "").replace(/(\d{5})(\d{3})/, "$1-$2")}</p>
-        {p.frete && <p style={{ color: "var(--ink3)", marginTop: 8 }}>{p.frete.nome}: prazo estimado de {p.frete.prazo}, a partir da confirmação do pagamento.</p>}</div>
-      <div className="panel"><h2>Rastreio</h2>
+        {p.frete && <p style={{ color: "var(--ink3)", marginTop: 8 }}>{local ? `${p.frete.nome}: ${p.frete.prazo}.` : `${p.frete.nome}: prazo estimado de ${p.frete.prazo}, a partir da confirmação do pagamento.`}</p>}</div>
+      {!local && <div className="panel"><h2>Rastreio</h2>
         {p.rastreio ? <><p style={{ font: "700 16px var(--m)", marginBottom: 10 }}>{p.rastreio}</p>{ev.map((v, i) => <p key={i} style={{ fontSize: 14, marginBottom: 8 }}>{dataHora(v.quando)} · {v.descricao}{v.local ? ` (${v.local})` : ""}</p>)}
           <button className="btn btn--light btn--sm" onClick={() => { window.open(CORREIOS, "_blank", "noopener"); navigator.clipboard && navigator.clipboard.writeText(p.rastreio).catch(() => {}); }}>Acompanhar nos Correios</button><p style={{ fontSize: 13, color: "var(--ink3)", marginTop: 8 }}>O código é copiado: cole no site dos Correios.</p></>
-          : <p style={{ color: "var(--ink3)" }}>A loja envia o código dos Correios quando postar o pedido.</p>}</div>
+          : <p style={{ color: "var(--ink3)" }}>A loja envia o código dos Correios quando postar o pedido.</p>}</div>}
       <a className="btn btn--light" target="_blank" rel="noopener noreferrer" href={`https://wa.me/${WHATS_NUM}?text=${encodeURIComponent(`Olá! Tenho uma dúvida sobre o pedido ${p.id}.`)}`}>Falar com a loja no WhatsApp</a>
     </div></div>
   );

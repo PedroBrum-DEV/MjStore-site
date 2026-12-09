@@ -32,7 +32,8 @@ export function salvar() {
 }
 // Cópia local do catálogo: quem já visitou a loja vê as camisas na hora; a versão nova chega logo depois, sem piscar.
 const CAT_KEY = "mjstore:cat1";
-function aplicarCatalogo(p, v, t, l) { S.produtos = p.map(adaptar); S.byId = Object.fromEntries(S.produtos.map((x) => [x.id, x])); S.vit = v; S.times = t.map(adaptarTime); S.loja = l; S.catStatus = "ok"; }
+function aplicarCatalogo(p, v, t, l) { S.produtos = p.map(adaptar).filter((x) => x.f !== "con");   // conjuntos saíram do site
+  S.byId = Object.fromEntries(S.produtos.map((x) => [x.id, x])); S.vit = v; S.times = t.map(adaptarTime); S.loja = l; S.catStatus = "ok"; }
 export async function carregarCatalogo() {
   let local = null;
   if (!PREVIA && S.catStatus !== "ok") { try { local = JSON.parse(localStorage.getItem(CAT_KEY) || "null"); } catch (e) {} }

@@ -8,7 +8,7 @@ import { useLoja } from "../store.js";
 import { WHATS_NUM } from "../config.js";
 import Arte from "./Arte.jsx";
 
-const CATS = [["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"], ["con", "Conjuntos"]];
+const CATS = [["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"]];
 const I = {
   quiz: "M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z",
   cmp: "M16 3h5v5M21 3l-7 7M8 21H3v-5M3 21l7-7",
@@ -75,7 +75,7 @@ export default function MenuMobile({ aberto, fechar }) {
               <div className="mm__cats">{cats.map((x) => (
                 <Link key={x.f} to={`/camisas?f=${x.f}`} className="mm__cat" onClick={fechar}>
                   <span className="mm__cat-img">{x.p && <Arte p={x.p} />}</span>
-                  <span className="mm__cat-n"><b>{x.n}</b><small>{x.qtd} {x.f === "con" ? (x.qtd === 1 ? "conjunto" : "conjuntos") : x.qtd === 1 ? "camisa" : "camisas"}</small></span>
+                  <span className="mm__cat-n"><b>{x.n}</b><small>{x.qtd} {x.qtd === 1 ? "camisa" : "camisas"}</small></span>
                 </Link>))}
               </div>
             </motion.section>}

@@ -8,6 +8,7 @@ import { CampoSenha } from "../components/Olho.jsx";
 import { apiAdm, setAcessoAdm, renovarAdm, temAcessoAdm, tokenAdm, urlMidia } from "../api.js";
 import { PREVIA, OFERTAS_URL, EXTRAS_URL, EMPRESA } from "../config.js";
 import { brl, dataHora } from "../ui.js";
+import { recortarCamisa, semRecorte } from "../recorte.js";
 
 // PAINEL DA LOJA. Fala com as rotas /api/admin/* da API. O token fica só na memória; o de renovação é cookie HttpOnly.
 const ST = [["aguardando", "Aguardando Pix"], ["pago", "Pago"], ["separado", "Separado"], ["enviado", "Enviado"], ["entregue", "Entregue"], ["cancelado", "Cancelado"]];
@@ -156,6 +157,7 @@ function Pedidos({ falha }) {
           <button className="ad__x" onClick={fechar} aria-label="Fechar detalhes">×</button>
           {!d ? <p>{er ? <span className="msg msg--err">{er}</span> : "<Esq n={5} />"}</p> : <>
           <h3>{d.id} <span className={"adm__st adm__st--" + d.status}>{stTxt(d.status)}</span></h3>
+          {d.frete && (d.frete.id === "uber" || d.frete.id === "retirada") && <div className="msg msg--ok" role="note" style={{ margin: 0 }}>{d.frete.id === "uber" ? <><b>Uber Moto.</b> O cliente chama a corrida (coleta na loja) e manda motorista e placa pelo WhatsApp. Não precisa de rastreio.</> : <><b>Retirada na loja.</b> Marque como separado para o cliente receber o aviso de que está pronto.</>}</div>}
           <p>{cli && <>{cli.nome}<br />{cli.email} · {cli.tel}<br /></>}{end && <>{end.rua}, {end.numero}{end.comp ? " " + end.comp : ""} - {end.bairro}, {end.cidade}/{end.uf}<br />CEP {end.cep}</>}</p>
           <ul>{(d.itens || []).map((i, k) => <li key={k}><span>{i.qtd}× {i.nome} (tam. {i.tamanho})</span><b>{brl(i.qtd * i.preco_unit)}</b></li>)}
             {d.calculo && <><li><span>Frete{d.frete && d.frete.nome ? ` (${d.frete.nome})` : ""}</span><b>{Number(d.calculo.frete) ? brl(d.calculo.frete) : "Grátis"}</b></li>
@@ -167,7 +169,8 @@ function Pedidos({ falha }) {
           <div className="adm__ac">
             {d.status === "aguardando" && <button className="btn btn--sm" disabled={ocupado} onClick={() => mudar("pago")}>Confirmar pagamento Pix</button>}
             {d.status === "pago" && <button className="btn btn--sm" disabled={ocupado} onClick={() => mudar("separado")}>Marcar como separado</button>}
-            {d.status === "separado" && <div className="adm__rast"><input value={rast} onChange={(e) => setRast(e.target.value)} placeholder="Código de rastreio" aria-label="Código de rastreio" spellCheck={false} /><button className="btn btn--sm" disabled={ocupado || rast.trim().length < 8} onClick={() => mudar("enviado", { rastreio: rast })}>Marcar como enviado</button></div>}
+            {d.status === "separado" && d.frete && (d.frete.id === "uber" || d.frete.id === "retirada") ? <button className="btn btn--sm" disabled={ocupado} onClick={() => mudar(d.frete.id === "uber" ? "enviado" : "entregue")}>{d.frete.id === "uber" ? "Entregue ao motoboy" : "Cliente retirou"}</button>
+            : d.status === "separado" && <div className="adm__rast"><input value={rast} onChange={(e) => setRast(e.target.value)} placeholder="Código de rastreio" aria-label="Código de rastreio" spellCheck={false} /><button className="btn btn--sm" disabled={ocupado || rast.trim().length < 8} onClick={() => mudar("enviado", { rastreio: rast })}>Marcar como enviado</button></div>}
             {d.status === "enviado" && <><button className="btn btn--sm" disabled={ocupado} onClick={() => mudar("entregue")}>Marcar como entregue</button></>}
             {["aguardando", "pago", "separado"].includes(d.status) && (canc ? <><button className="btn btn--sm" disabled={ocupado} onClick={() => mudar("cancelado")}>Sim, cancelar o pedido</button><button className="btn btn--sm btn--light" onClick={() => setCanc(false)}>Voltar</button></> : <button className="btn btn--sm btn--light" onClick={() => setCanc(true)}>Cancelar pedido</button>)}
           </div>
@@ -186,20 +189,37 @@ function Pedidos({ falha }) {
 }
 
 /* ───────── camisas e estoque ───────── */
-const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["ret", "Retrô"], ["con", "Conjunto"]];
+const CATS = [["sel", "Seleção"], ["clu", "Clube"], ["ret", "Retrô"]];
 const TAMS = ["PP", "P", "M", "G", "GG", "XXL", "EGG", "XG"];
 const F0 = { nome: "", sub: "", f: "sel", r: "sul", time: "", pais: "", p: "", o: "", tag: "", q: {}, tam: ["P", "M", "G", "GG"], ativo: true };
-const TIPOS_OK = /^image\/(jpeg|png|webp)$/, MAX = 3 * 1024 * 1024;
+const TIPOS_OK = /^image\/(jpeg|png|webp)$/, MAX = 15 * 1024 * 1024;
 
 function Cadastro({ onSalvo, onCancelar, falha }) {
   const [f, setF] = useState(F0), [er, setEr] = useState({}), [fr, setFr] = useState(null), [co, setCo] = useState(null), [ocupado, setOcupado] = useState(false), [geral, setGeral] = useState("");
   const set = (k, v) => setF((o) => ({ ...o, [k]: v }));
-  const foto = (fn, k) => (e) => {
-    const x = e.target.files && e.target.files[0]; if (!x) return;
+  // Ao escolher a foto, o próprio painel recorta a camisa (tira o fundo e apara) para ela ficar pendurada na arara como as outras.
+  const foto = (fn, k) => async (e) => {
+    const x = e.target.files && e.target.files[0]; e.target.value = ""; if (!x) return;
     if (!TIPOS_OK.test(x.type)) return setEr((o) => ({ ...o, foto: "Use uma imagem JPG, PNG ou WebP." }));
-    if (x.size > MAX) return setEr((o) => ({ ...o, foto: "Cada foto pode ter até 3 MB. Reduza a imagem e tente de novo." }));
-    setEr((o) => ({ ...o, foto: "" })); fn({ file: x, url: URL.createObjectURL(x) });
+    if (x.size > MAX) return setEr((o) => ({ ...o, foto: "Cada foto pode ter até 15 MB." }));
+    setEr((o) => ({ ...o, foto: "" })); fn({ proc: true, orig: x, url: URL.createObjectURL(x) });
+    try { const r = await recortarCamisa(x, { nome: k }); fn({ ...r, orig: x }); }
+    catch (er2) { fn(null); setEr((o) => ({ ...o, foto: er2.message || "Não foi possível abrir a imagem." })); }
   };
+  const alternar = (im, fn, k) => async () => {
+    if (!im || im.proc) return; fn({ ...im, proc: true });
+    try { const r = im.recortada ? await semRecorte(im.orig, { nome: k }) : await recortarCamisa(im.orig, { nome: k }); fn({ ...r, orig: im.orig }); } catch (er2) { fn({ ...im, proc: false }); }
+  };
+  const Up = ({ im, fn, k, vazio, alt }) => <div className="adm__upw">
+    <label className={"adm__up" + (im && im.recortada ? " adm__up--rec" : "")} aria-busy={!!(im && im.proc)}>{im ? <img src={im.url} alt={alt} /> : vazio}
+      {im && im.proc && <span className="adm__upproc">Recortando a camisa…</span>}
+      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={foto(fn, k)} disabled={!!(im && im.proc)} /></label>
+    {im && !im.proc && <div className="adm__upinfo">
+      <span>{im.recortada ? "Recortada para a arara" : "Sem recorte"}</span>
+      <button type="button" className="adm__uplink" onClick={alternar(im, fn, k)}>{im.recortada ? "Usar foto original" : "Tentar recortar"}</button>
+      {im.aviso && <small>{im.aviso}</small>}
+    </div>}
+  </div>;
   const salvar = async (e) => {
     e.preventDefault(); if (ocupado) return;
     const x = {};
@@ -210,6 +230,7 @@ function Cadastro({ onSalvo, onCancelar, falha }) {
     if (!f.tam.length) x.tam = "Escolha ao menos um tamanho.";
     if (f.tam.some((t) => f.q[t] === undefined || f.q[t] === "" || Number(f.q[t]) < 0 || !Number.isInteger(Number(f.q[t])))) x.est = "Informe quantas unidades há de cada tamanho (pode ser 0).";
     if (!fr) x.foto = "Envie ao menos a foto da frente.";
+    else if (fr.proc || (co && co.proc)) x.foto = "Espere o recorte da foto terminar.";
     setEr(x); setGeral(""); if (Object.keys(x).length) return;
     setOcupado(true);
     try {
@@ -250,10 +271,10 @@ function Cadastro({ onSalvo, onCancelar, falha }) {
         <div className="adm__tot">Total: {f.tam.reduce((a, t) => a + (Number(f.q[t]) || 0), 0)} unidades</div>
         <Er k="est" />
       </fieldset>}
-      <fieldset className="adm__fs"><legend>Fotos (JPG, PNG ou WebP, até 3 MB cada)</legend>
+      <fieldset className="adm__fs"><legend>Fotos (JPG, PNG ou WebP). Fotografe a camisa esticada sobre um fundo liso: o painel tira o fundo e deixa pronta para a arara.</legend>
         <div className="adm__fotos">
-          <label className="adm__up">{fr ? <img src={fr.url} alt="Foto da frente" /> : <span>Frente</span>}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={foto(setFr)} /></label>
-          <label className="adm__up">{co ? <img src={co.url} alt="Foto das costas" /> : <span>Costas<br /><small>Aparece no botão &ldquo;Ver costas&rdquo;</small></span>}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={foto(setCo)} /></label>
+          {Up({ im: fr, fn: setFr, k: "frente", alt: "Foto da frente", vazio: <span>Frente<br /><small>O fundo é retirado sozinho</small></span> })}
+          {Up({ im: co, fn: setCo, k: "costas", alt: "Foto das costas", vazio: <span>Costas<br /><small>Aparece no botão &ldquo;Ver costas&rdquo;</small></span> })}
         </div>
         <Er k="foto" />
       </fieldset>

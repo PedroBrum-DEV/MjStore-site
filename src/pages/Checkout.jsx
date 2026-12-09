@@ -9,6 +9,10 @@ import { nomeProduto, brl, soDigitos, cepValido, fmtCep, fmtTel, telDigitos, ema
 
 const Campo = ({ id, rotulo, v, set, erro, ...r }) => <label className="field"><span>{rotulo}</span><input id={id} name={id} value={v} onChange={(e) => set(id, e.target.value)} aria-invalid={erro ? "true" : undefined} aria-describedby={erro ? id + "-e" : undefined} {...r} />{erro && <small className="field__e" id={id + "-e"} role="alert">{erro}</small>}</label>;
 
+const LOJA_END = "Rua Guilherme Vokurka, 181 - Jardim Piracuama, São Paulo - SP, 05763-410";
+const enderecoLoja = () => (ESTADO.loja && ESTADO.loja.endereco_loja) || LOJA_END;
+const precoEntrega = (o) => o.id === "uber" ? "Pago na Uber" : Number(o.valor) ? brl(o.valor) : "Grátis";
+
 export default function Checkout() {
   const S = useLoja(), nav = useNavigate(), ls = linhas();
   const [metodo, setMetodo] = useState(() => { try { return localStorage.getItem("mj:metodo") === "cartao" ? "cartao" : "pix"; } catch (e) { return "pix"; } });
@@ -73,7 +77,7 @@ export default function Checkout() {
       <div><span>Subtotal</span><span>{brl(sim ? sim.subtotal : subtotal())}</span></div>
       {metodo === "pix" && dPix > 0 && <div className="sum__pix"><span>Desconto no Pix</span><span>-{brl(dPix)}</span></div>}
       {sim && Number(sim.desconto_cupom) > 0 && <div><span>Cupom {cupomCode}</span><span>-{brl(sim.desconto_cupom)}</span></div>}
-      <div><span>{sim && sim.entrega ? "Frete " + sim.entrega.nome : "Frete"}</span><span>{sim ? (Number(sim.frete) ? brl(sim.frete) : "Grátis") : "Informe o CEP"}</span></div>
+      <div><span>{sim && sim.entrega ? ((sim.entrega.id === "uber" || sim.entrega.id === "retirada") ? "Entrega " : "Frete ") + sim.entrega.nome : "Frete"}</span><span>{sim ? (Number(sim.frete) ? brl(sim.frete) : sim.entrega && sim.entrega.id === "uber" ? "Pago na Uber" : "Grátis") : "Informe o CEP"}</span></div>
       <div className="tot"><span>{metodo === "pix" ? "Total no Pix" : "Total no cartão"}</span><span>{sim ? brl(metodo === "pix" ? tPix : tCartao) : "—"}</span></div>
       {sim && metodo === "cartao" && <div className="sum__cartao"><span>ou 12x de</span><span>{brl(tCartao / 12)}</span></div>}
     </div>);
@@ -94,7 +98,9 @@ export default function Checkout() {
             <div className="g2"><Campo id="uf" rotulo="UF" v={f.uf} set={set} maxLength={2} /><span /></div>
             <div aria-live="polite">
               {frLoad ? <p style={{ color: "var(--ink3)" }}>Calculando o frete…</p> : frErr ? <div className="msg msg--err">{frErr}</div> : !ops.length ? <p style={{ color: "var(--ink3)" }}>Informe o CEP para ver as opções de entrega.</p> :
-                <><span className="lbl">Forma de entrega</span>{ops.map((o) => <label key={o.id} className="ship"><input type="radio" name="frete" checked={sel === o.id} onChange={() => setSel(o.id)} /><span><b>{o.nome}</b><small>Prazo: {o.prazo}</small></span><em>{Number(o.preco) ? brl(o.preco) : "Grátis"}</em></label>)}</>}
+                <><span className="lbl">Forma de entrega</span>{ops.map((o) => <label key={o.id} className={"ship" + (o.id === "retirada" || o.id === "uber" ? " ship--local" : "")}><input type="radio" name="frete" checked={sel === o.id} onChange={() => setSel(o.id)} /><span><b>{o.nome}</b><small>{o.id === "retirada" || o.id === "uber" ? o.prazo : "Prazo: " + o.prazo}</small></span><em>{precoEntrega(o)}</em></label>)}
+                {sel === "retirada" && <div className="ship__info"><b>Retirada na loja</b><p>{enderecoLoja()}</p><small>Depois do pagamento, separamos o pedido e avisamos por e-mail quando estiver pronto. Leve o número do pedido.</small></div>}
+                {sel === "uber" && <div className="ship__info"><b>Como funciona a Uber Moto</b><ol><li>Pague o pedido aqui no site.</li><li>Na página do pedido, toque em <b>Chamar Uber Moto</b>: a coleta já vem na loja e a entrega no seu endereço.</li><li>Toque em <b>Enviar dados para a loja</b>: abre o WhatsApp com o número do pedido, o seu endereço e o da loja. Mande junto o nome do motorista e a placa.</li></ol><small>A corrida é paga por você direto no app da Uber. A loja não cobra nada a mais.</small></div>}</>}
             </div></div>
           <div className="panel"><h2><i className={ok3 ? "ok" : ""}>{ok3 ? "✓" : "3"}</i>Pagamento</h2>
             <EscolhaPagamento metodo={metodo} set={setMetodo} pix={tPix} cartao={tCartao} pct={(S.loja && S.loja.pix_desconto_pct) || 10} nome={f.nome} />

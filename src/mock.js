@@ -50,8 +50,11 @@ function calc(b, servico = "pac") {
   let sub = 0;
   for (const it of b.itens || []) { const pr = PROD.find((x) => x.id === it.produto); if (!pr) throw new Error("Produto inexistente."); if (!pr.disponivel) throw new Error("Produto esgotado."); sub += pr.preco * (it.qtd || 1); }
   const dpix = r2(sub * 0.1), dcup = (b.cupom || "") === "BEMVINDO5" ? r2(sub * 0.05) : 0;
-  const frete = sub >= 399 ? 0 : servico === "sedex" ? 29.9 : 19.9;
-  return { subtotal: r2(sub), desconto_pix: dpix, desconto_cupom: dcup, frete, total: r2(sub - dpix - dcup + frete), entrega: { nome: servico === "sedex" ? "SEDEX" : "PAC", prazo: servico === "sedex" ? "2 a 4 dias úteis" : "5 a 9 dias úteis" } };
+  const local = servico === "retirada" || servico === "uber";
+  const frete = local ? 0 : sub >= 399 && servico !== "sedex" ? 0 : servico === "sedex" ? 29.9 : 19.9;
+  const NOMES = { pac: ["PAC", "5 a 9 dias úteis"], sedex: ["SEDEX", "2 a 4 dias úteis"], retirada: ["Retirar na loja", "Pronto em até 1 dia útil após o pagamento"], uber: ["Uber Moto", "Você chama e paga a Uber Moto direto no app"] };
+  const [nome, prazo] = NOMES[servico] || NOMES.pac;
+  return { subtotal: r2(sub), desconto_pix: dpix, desconto_cupom: dcup, frete, total: r2(sub - dpix - dcup + frete), entrega: { id: servico, nome, prazo, ...(local ? { endereco_loja: "Rua Guilherme Vokurka, 181 - Jardim Piracuama, São Paulo - SP, 05763-410" } : {}) } };
 }
 import { criarAdmin } from "./mockAdmin.js";
 const ADM = criarAdmin(PROD);
@@ -73,7 +76,7 @@ export async function mockFetch(m, c, b, h) {
     return erro(404, "Não encontrado.");
   }
   if (m === "POST") {
-    if (u === "/api/frete") { try { const s = calc(b); const g = s.subtotal >= 399; return resp(200, { opcoes: [{ id: "pac", nome: "PAC", prazo: "5 a 9 dias úteis", preco: g ? 0 : 19.9 }, { id: "sedex", nome: "SEDEX", prazo: "2 a 4 dias úteis", preco: 29.9 }] }); } catch (e) { return erro(400, e.message); } }
+    if (u === "/api/frete") { try { const s = calc(b); const g = s.subtotal >= 399; return resp(200, { opcoes: [{ id: "pac", nome: "PAC", prazo: "5 a 9 dias úteis", valor: g ? 0 : 19.9, gratis: g }, { id: "sedex", nome: "SEDEX", prazo: "2 a 4 dias úteis", valor: 29.9 }, { id: "retirada", nome: "Retirar na loja", prazo: "Pronto em até 1 dia útil após o pagamento", valor: 0 }, ...(/^0\d{4}/.test(String(b.cep || "")) ? [{ id: "uber", nome: "Uber Moto", prazo: "Você chama e paga a Uber Moto direto no app", valor: 0 }] : [])] }); } catch (e) { return erro(400, e.message); } }
     if (u === "/api/pedidos/simular") { try { return resp(200, calcIp(calc(b, b.servico))); } catch (e) { return erro(400, e.message); } }
     if (u === "/api/conta/cupons/resgatar") {
       const x = MODELOS.find((z) => z.modelo === b.modelo); if (!x) return erro(400, "Cupom não encontrado."); if (RESG[x.modelo]) return erro(400, "Você já resgatou este cupom.");

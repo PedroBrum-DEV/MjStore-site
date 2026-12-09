@@ -17,7 +17,6 @@ import { WHATS_NUM } from "../config.js";
 
 // Banners fixos que entram no carrossel antes das camisas (imagem em public/).
 const BANNERS = [
-  { id: "conjuntos", img: "/banner-conjuntos.webp", alt: "Novidade: conjuntos de treino, blusa com zíper e calça, de clubes e seleções, por R$ 349,90.", link: "/camisas?f=con", pos: "30% 50%" },
   { id: "natal", img: "/banner-natal.webp", alt: "Natal é na MJStore. Garanta seu manto já!", link: "/camisas", pos: "30% 50%" },
   { id: "palmeiras", img: "/banner-palmeiras.webp", alt: "A camisa do tetra. Apenas aqui na MjStore.", link: "/camisas?k=palmeiras", pos: "50% 35%" },
   { id: "grupo", img: "/banner-grupo.webp", alt: "Grupo de cupons e novidades da MjStore no WhatsApp. Clique e faça parte.", href: `https://wa.me/${WHATS_NUM}?text=${encodeURIComponent("Quero entrar no grupo de cupons e novidades da MjStore!")}` },

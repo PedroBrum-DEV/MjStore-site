@@ -8,12 +8,12 @@ import { norm } from "../ui.js";
 import { casa } from "../busca.js";
 import { DestaqueCopa } from "./Extras.jsx";
 
-const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"], ["con", "Conjuntos"]];
+const FS = [["", "Todas"], ["sel", "Seleções"], ["clu", "Clubes"], ["ret", "Retrô"]];
 const ORD = [["rel", "Relevância"], ["menor", "Menor preço"], ["maior", "Maior preço"], ["az", "A a Z"]];
 
 export default function Catalogo() {
   const S = useLoja(), [sp, setSp] = useSearchParams(), [aberto, setAberto] = useState(false), [lim, setLim] = useState(12);
-  const f = sp.get("f") || "", k = sp.get("k") || "", q = sp.get("q") || "", o = sp.get("o") || "rel", r = sp.get("r") || "", z = sp.get("z") || "";
+  const f = (sp.get("f") || "").replace(/^con$/, ""), k = sp.get("k") || "", q = sp.get("q") || "", o = sp.get("o") || "rel", r = sp.get("r") || "", z = sp.get("z") || "";
   const set = (obj) => { const n = new URLSearchParams(sp); Object.entries(obj).forEach(([a, b]) => (b ? n.set(a, b) : n.delete(a))); setSp(n, { replace: true }); };
   const lista = useMemo(() => {
     let l = S.produtos.filter((p) => (!f || p.f === f) && (!k || p.k === k) && (!r || regiao(p) === r) && (!z || p.z.includes(z)) && (!q || casa(p, q)));
@@ -37,19 +37,19 @@ export default function Catalogo() {
   );
   return (
     <div className="wrap page">
-      <nav className="crumbs"><Link to="/">Início</Link> / {f === "con" ? "Conjuntos" : f === "ret" ? "Retrô" : "Camisas"}</nav>
-      <div className="page__h"><h1>{titulo}</h1><p>{f === "con" ? "Conjuntos de treino: blusa com zíper e calça, de clubes e seleções." : f === "ret" ? "Camisas retrô de temporadas marcantes. Peças com poucas unidades por tamanho." : "Camisas clássicas de seleções e clubes."}</p></div>
+      <nav className="crumbs"><Link to="/">Início</Link> / {f === "ret" ? "Retrô" : "Camisas"}</nav>
+      <div className="page__h"><h1>{titulo}</h1><p>{f === "ret" ? "Camisas retrô de temporadas marcantes. Peças com poucas unidades por tamanho." : "Camisas clássicas de seleções e clubes."}</p></div>
       {f === "sel" && !q && <DestaqueCopa />}
       <div className="cat-lay">
         <aside className={"filt" + (aberto ? " open" : "")}>
           <div className="fbtn" style={{ justifyContent: "space-between", alignItems: "center" }}><b className="disp" style={{ fontSize: 28 }}>Filtros</b><button className="ibtn" onClick={() => setAberto(false)} aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div>
           {Filtros}
-          <button className="btn btn--sm fbtn" onClick={() => setAberto(false)}>Ver {lista.length} {f === "con" ? "conjuntos" : "camisas"}</button>
+          <button className="btn btn--sm fbtn" onClick={() => setAberto(false)}>Ver {lista.length} camisas</button>
         </aside>
         <div>
           <div className="cat-top">
             <button className="chip fbtn cat-fbtn" onClick={() => setAberto(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4" /></svg>Filtrar{nFiltros ? <i>{nFiltros}</i> : null}</button>
-            <span style={{ color: "var(--ink3)" }} aria-live="polite">{lista.length} {f === "con" ? (lista.length === 1 ? "conjunto" : "conjuntos") : lista.length === 1 ? "camisa" : "camisas"}</span>
+            <span style={{ color: "var(--ink3)" }} aria-live="polite">{lista.length} {lista.length === 1 ? "camisa" : "camisas"}</span>
             <select value={o} onChange={(e) => set({ o: e.target.value === "rel" ? "" : e.target.value })} aria-label="Ordenar">{ORD.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
           </div>
           {S.catStatus === "carregando" && !S.produtos.length ? <Esqueleto /> : S.catStatus === "erro" && !S.produtos.length ? <div className="empty"><h2>Não deu para carregar</h2><p>Verifique a internet. Se continuar, a loja pode estar acordando: espere alguns segundos.</p><button className="btn" onClick={() => location.reload()}>Tentar de novo</button></div> :

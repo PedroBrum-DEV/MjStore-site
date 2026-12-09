@@ -861,3 +861,38 @@ html.trava .fab,html.trava .mj-whatsapp,body:has(.cfm) .fab{opacity:0!important;
 @media (min-width:1600px){
   :root{--w:1440px}
 }
+
+/* ───── entrega: retirada e Uber Moto ───── */
+.ship--local em{color:var(--ink2,#3a3a3c);font-weight:700;font-size:.9em}
+.ship__info{margin-top:10px;padding:14px 16px;border-radius:12px;background:var(--soft,#f5f5f5);font-size:.92rem;line-height:1.45}
+.ship__info b{display:block;margin-bottom:4px}
+.ship__info p{margin:0 0 6px}
+.ship__info ol{margin:6px 0 8px;padding-left:18px}.ship__info li{margin:3px 0}.ship__info li b{display:inline;margin:0}
+.ship__info small{display:block;color:var(--ink3)}
+.entr{margin:16px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.entr h3{margin:0 0 6px;font-size:1.05rem}
+.entr p{margin:0 0 10px;color:var(--ink3);line-height:1.45}
+.entr__end{display:grid;gap:8px;margin:10px 0 14px}
+.entr__end div{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;font-size:.92rem}
+.entr__end small{display:block;color:var(--ink3);font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+.entr__bts{display:grid;gap:10px}
+@media (min-width:600px){.entr__bts{grid-template-columns:1fr 1fr}}
+.entr__bt{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:999px;font-weight:800;text-decoration:none;border:0;cursor:pointer;font-size:.95rem}
+.entr__bt svg{width:20px;height:20px}
+.entr__bt--uber{background:#000;color:#fff}
+.entr__bt--wa{background:#25d366;color:#fff}
+.entr__bt--map{background:var(--soft,#f2f2f2);color:var(--ink)}
+.entr__bt[aria-disabled="true"]{opacity:.45;pointer-events:none}
+
+/* ───── painel: recorte automático da foto da camisa ───── */
+.adm__upw{display:grid;gap:6px;align-content:start}
+.adm__up--rec{background-color:#fff;background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+.adm__up[aria-busy="true"] img{opacity:.35;filter:grayscale(1)}
+.adm__upproc{position:absolute;inset:auto 0 0 0;padding:8px;background:rgba(17,17,17,.82);color:#fff;font-size:13px;font-weight:700;animation:adm-pulsa 1.2s ease-in-out infinite}
+@keyframes adm-pulsa{50%{opacity:.6}}
+.adm__upinfo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13px}
+.adm__upinfo span{font-weight:700}
+.adm__upinfo small{flex-basis:100%;color:#8a5a00;line-height:1.35}
+.adm__uplink{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;cursor:pointer;font:inherit}
+.adm__upw .adm__up{aspect-ratio:4/5}
+.adm__upw .adm__up img{width:100%;height:100%;object-fit:contain!important;padding:10px;box-sizing:border-box}

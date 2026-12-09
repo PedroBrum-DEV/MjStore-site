@@ -15,7 +15,7 @@ export function Promo() {
   return <div className="promo"><AnimatePresence mode="wait"><motion.div key={i} className="promo__in" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}><span>{PROMOS[i]}</span></motion.div></AnimatePresence></div>;
 }
 
-const NAV = [["/camisas?f=sel", "Seleções"], ["/camisas?f=clu", "Clubes"], ["/camisas?f=ret", "Retrô"], ["/camisas?f=con", "Conjuntos"], ["/camisas?o=menor", "Ofertas", "hot"], ["/rastreio", "Rastrear pedido"]];
+const NAV = [["/camisas?f=sel", "Seleções"], ["/camisas?f=clu", "Clubes"], ["/camisas?f=ret", "Retrô"], ["/camisas?o=menor", "Ofertas", "hot"], ["/rastreio", "Rastrear pedido"]];
 const Lupa = () => <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></svg>;
 
 export default function Header() {
